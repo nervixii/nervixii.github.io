@@ -1,5 +1,5 @@
-const version='11.0.0',root=new URL(self.registration.scope)
-const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-0cea1673ec'
+const version='11.1.0',root=new URL(self.registration.scope)
+const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-e16237cd41'
 const core=['./','index.html','app.js','atlas.css','nervi.svg','study-bank.js']
 const here=file=>new URL(file,root).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -20,7 +20,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.ports[0]?.postMessage(version+'-0cea1673ec')
+ if(e.data==='version')e.ports[0]?.postMessage(version+'-e16237cd41')
  if(e.data==='installed-offline')e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name!==key&&(name.startsWith(prefix)||root.pathname==='/'&&name==='nervi-xii-24'))await caches.delete(name)
  })())
@@ -33,7 +33,8 @@ self.addEventListener('fetch',event=>{
  if(url.search&&!tracked)return
  const asset=/^(?:atlas-cover|(?:thumb\/)?\d+)\.webp$|^(?:frame|neural|muscles|motion|ambient|skull|cranial-atlas-r2(?:-lite)?)\.bin$/.test(file)
  if(!asset&&!/^(?:index\.html|[\w-]+\.(?:js|css|svg))?$/.test(file))return
- event.respondWith((async()=>{
+ let saving
+ const answer=(async()=>{
   const id=here(file)
   let cache,saved
   try{cache=await caches.open(key);saved=await cache.match(id)}catch{}
@@ -43,9 +44,11 @@ self.addEventListener('fetch',event=>{
    if(saved&&res.status>=500&&request.cache!=='reload')return saved
    if(cache&&res.ok&&res.status===200&&!res.redirected&&!tracked&&request.cache!=='no-store'&&
      (!file||file==='index.html'||!res.headers.get('content-type')?.includes('text/html'))){
-    await cache.put(id,res.clone()).catch(()=>{})
+    saving=cache.put(id,res.clone()).catch(()=>{})
    }
    return res
   }catch(e){if(saved)return saved;throw e}
- })())
+ })()
+ event.respondWith(answer)
+ event.waitUntil(answer.then(()=>saving,()=>{}))
 })
