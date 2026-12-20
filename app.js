@@ -507,7 +507,7 @@ function createMuscleRenderer(){
  uniform int kind;
  out float light, eyeGloss;
  out vec2 uv;
- out vec3 localEye;
+ out vec3 localEye, ivory;
  vec3 turn(vec3 v){
   float f=v.z*rotation.x-v.x*rotation.y;
   return vec3(v.x*rotation.x+v.z*rotation.y,v.y*rotation.z-f*rotation.w,f*rotation.z+v.y*rotation.w);
@@ -521,7 +521,7 @@ function createMuscleRenderer(){
   vec3 n=turn(normal*mirror/30000.);
   float rim=1.-clamp(n.z,0.,1.);
   eyeGloss=0.;
-  localEye=point/128.-eyeCentre;
+  ivory=point/128.;localEye=point/128.-eyeCentre;
   if(kind==3){
    float key=max(0.,dot(n,vec3(-.38,-.52,.765))),fill=max(0.,dot(n,vec3(.68,.35,.48)));
    float g=pow(max(0.,dot(n,vec3(-.24,-.34,.909))),16.);
@@ -533,7 +533,7 @@ function createMuscleRenderer(){
    float bounce=max(0.,dot(n,vec3(.82,.28,.32)));
    float spec=pow(max(0.,dot(n,vec3(-.28,-.35,.893))),16.);
    float tint=.011*sin(pos.x*.49+pos.z*.26)*sin(pos.y*.88-pos.x*.14)+.008*sin(dot(pos,vec3(2.7,1.72,2.87)));
-   light=min(1.116,(.27+.58*key+.18*bounce+.065*spec+.105*rim*rim+.00069*p.z+tint)*(1.-occlusion*.81)+.055);
+   light=min(1.116,(.31+.54*key+.20*bounce+.037*spec+.089*rim*rim+.00052*p.z+tint)*(1.-occlusion*.72)+.055);
   }else{
    float sun=max(0.,dot(n,vec3(-.4,-.55,.65)));
    float gloss=pow(max(0.,dot(n,vec3(-.26,-.33,.908))),16.);
@@ -547,13 +547,16 @@ function createMuscleRenderer(){
  uniform highp sampler2D eyeMap;
  in float light, eyeGloss;
  in vec2 uv;
- in vec3 localEye;
+ in vec3 localEye, ivory;
  layout(location=0) out vec4 colour;
  layout(location=1) out vec4 pick;
  void main(){
   float l=light;
   vec3 c=rgb;
   if(kind==1){
+   float footprint=length(fwidth(ivory));
+   float grain=sin(dot(ivory,vec3(3.21,6.52,2.38)))*sin(dot(ivory,vec3(7.7,-2.68,3.54)));
+   l+=.022*grain*(1.-smoothstep(.16,.62,footprint))+.009*sin(dot(ivory,vec3(.69,.42,.35)))*sin(dot(ivory,vec3(.35,-.67,.53)));
    c=c*l+l*(1.-l)*vec3(11.,-14.,-34.)+vec3(0.,0.,12.*max(0.,1.-l));
   }else if(kind==3){
    vec4 pigment=texture(eyeMap,localEye.zy/25.2+.5);
@@ -1855,7 +1858,7 @@ let zDetailPending=false,zDetailFailed=false
 function upgradeNerves(){
  if(loadingAnatomy&&missingLayers.has('nerves')||!zReal()||resolution==='eco'||zDetailPending||zDetailFailed||!solids.zn0_0||solids.zn0_0!==solids['~zn0_0']||navigator.connection?.saveData&&resolution!=='full')return
  zDetailPending=true
- modelFile('z12-nerves.bin').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(b=>{
+ modelFile('aa13-nerves.bin').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(b=>{
   decodeModels(b);request()
  }).catch(()=>{zDetailFailed=true}).finally(()=>{zDetailPending=false})
 }
@@ -1874,7 +1877,7 @@ async function loadAnatomy(retry=false){
  anatomyError=skullError=false;$('loadError').hidden=true
  async function read(file){
   const ahead=file==='motion'&&motionAhead&&!retry?await motionAhead:null
-  const res=ahead?.ok?ahead:await modelFile('z12-'+file+'.bin',retry)
+  const res=ahead?.ok?ahead:await modelFile((file==='motion'?'aa13-':'z12-')+file+'.bin',retry)
   if(!res.ok)throw Error('geometry')
   const buf=await res.arrayBuffer()
   if(!buf.byteLength)throw Error('empty')
@@ -2174,7 +2177,7 @@ function loadWholeSkull(retry=false){
   for(const lite of [true,false]){
    if(!lite&&lightGeometry()&&solids.Lfront)break
    if(solids[lite?'Lfront':'Dfront'])continue
-   const response=await modelFile(lite?'z12-lite.bin':'z12-skull.bin',retry)
+   const response=await modelFile(lite?'aa13-lite.bin':'aa13-skull.bin',retry)
    if(!response.ok)throw Error('Missing skull')
    decodeModels(await response.arrayBuffer())
    rebuildZ(lite)
@@ -3825,12 +3828,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='12.0.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-601a73df12'
+const releaseVersion='13.0.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-aa13001bf9'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
-const portableTemplate='z12-portable.bin'
-const portableTemplateRevision='nervi-public-v12'
+const portableTemplate='aa13-portable.bin'
+const portableTemplateRevision='nervi-public-v13'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -3862,7 +3865,7 @@ async function loadPortableTemplate(cache=null){
 }
 const offlineAssets=[...new Set(['./','index.html','app.js','study-bank.js','nervi.svg','filaments.svg','atlas-cover.webp',
  ...Array.from(document.querySelectorAll('script[src]:not([src*="/"]),link[rel=stylesheet]:not([href*="/"])'),e=>e.getAttribute('src')||e.getAttribute('href')),
- ...['z12-frame','z12-neural','z12-muscles','z12-motion','z12-lite','z12-skull','z12-nerves'].map(k=>k+'.bin'),
+ ...['z12-frame','z12-neural','z12-muscles','aa13-motion','aa13-lite','aa13-skull','aa13-nerves'].map(k=>k+'.bin'),
  ...Array.from({length:58},(_,i)=>[i+1+'.webp','thumb/'+(i+1)+'.webp']).flat()])]
 const offlineJob={active:false,status:'',count:0}
 const workerReady=!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='file:'?
@@ -4011,7 +4014,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-601a73df12'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-aa13001bf9'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -5256,7 +5259,8 @@ function help(){
  <p>Цветные точки на ветвях обозначают узлы. Их размер увеличен для наглядности. Показаны отдельные пути волокон, в том числе в составе других нервов.</p>
  <details class="origin">
   <summary>Лицензии 3D-моделей</summary>
-  <p><b>Череп, нервы и мышцы головы.</b> <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (Gauthier Kervyn, BodyParts3D © The Database Center for Life Science). Нервы частично основаны на Cranial Nerves and Foramina, University of Dundee, CAHID (CC BY 4.0). Подготовка данных — <a href="https://github.com/authorOd/3d-anatomy-atlas/tree/4704dc61f7f9929e119ec19a57d4c497e093ddb4/packages/data/releases/1.2.0" target="_blank" rel="noopener">Svitylo 1.2.0</a>. Адаптация Nervi XII — отбор, разделение и объединение структур, совмещение координат, симметричное отображение мышц, отсечение нижних сегментов, упрощение и окраска. Геометрия и её адаптация — <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+  <p><b>Кости черепа и черепные нервы.</b> <a href="https://github.com/tspiriev/Anatomia-Aperta-3D/blob/main/ATTRIBUTION.md" target="_blank" rel="noopener">Anatomia Aperta 3D</a> (Тома Спириев, Иван Ангелов) — реконструкции, дополнения и исправления моделей BodyParts3D/Anatomography и Z-Anatomy. Для Nervi XII отобраны структуры головы и шеи, совмещены координаты, упрощены поверхности, добавлены цвета и освещение. Часть ветвей показана только на схеме. Модели и их адаптация распространяются по <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+  <p><b>Дополнительные структуры и мышцы головы.</b> <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (Gauthier Kervyn, BodyParts3D © The Database Center for Life Science). Нервы частично основаны на Cranial Nerves and Foramina, University of Dundee, CAHID (CC BY 4.0). Подготовка данных — <a href="https://github.com/authorOd/3d-anatomy-atlas/tree/4704dc61f7f9929e119ec19a57d4c497e093ddb4/packages/data/releases/1.2.0" target="_blank" rel="noopener">Svitylo 1.2.0</a>. Адаптация Nervi XII — отбор, разделение и объединение структур, совмещение координат, симметричное отображение мышц, отсечение нижних сегментов, упрощение и окраска. Геометрия и её адаптация — <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
   <p><b>Глаз в орбите.</b> Учебная модель построена по измерениям <a href="https://pubmed.ncbi.nlm.nih.gov/25431659/" target="_blank" rel="noopener">глазного яблока</a> и <a href="https://pubmed.ncbi.nlm.nih.gov/22021086/" target="_blank" rel="noopener">роговицы и зрачка</a> взрослых. Рисунок радужки и мелкие сосуды на поверхности схематичны.</p>
   <p><b>Основание и ориентиры.</b> Для обзора основания используется виртуальный срез. Метки указывают область прохождения нерва. Мелкие отверстия и отдельные ветви могут не различаться в модели.</p>
   <p><a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science. Использованы поверхности мозга, мышц глазницы, языка, глотки и шеи, костей и хрящей. Поверхности сглажены, масштабированы и совмещены с моделью атласа. Для парных мышц использовано зеркальное отражение. Жевательные и мимические мышцы построены по ориентирам.</p>
@@ -5281,6 +5285,6 @@ if(!portable&&!nativeAtlas&&document.body.classList.contains('welcoming')){
  if(!conn?.saveData&&!/2g/.test(conn?.effectiveType||'')&&navigator.onLine)
   setTimeout(()=>{
    if(!document.hidden&&document.body.classList.contains('welcoming')&&!loadingAnatomy&&!solids.brain)
-    motionAhead=modelFile('z12-motion.bin').catch(()=>{motionAhead=null;return null})
+    motionAhead=modelFile('aa13-motion.bin').catch(()=>{motionAhead=null;return null})
   },350)
 }
