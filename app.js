@@ -472,7 +472,7 @@ function getMuscleRenderer(){
 }
 function createMuscleRenderer(){
  const surface=document.createElement('canvas')
- const gl=surface.getContext('webgl2',{alpha:true,antialias:false,depth:false})
+ const gl=surface.getContext('webgl2',{alpha:true,antialias:false,depth:false,failIfMajorPerformanceCaveat:true})
  if(!gl)return null
  surface.addEventListener('webglcontextlost',event=>{
   event.preventDefault();muscleRenderer=null;muscleHitMap=null;request()
@@ -577,6 +577,7 @@ function createMuscleRenderer(){
    }
    c=c*l+shine;
   }
+  if(kind==4)c=rgb*(.68+.46*light);
   colour=vec4(c/255.,1.);
   pick=vec4(id/255.,0.,0.,1.);
  }`)
@@ -595,6 +596,16 @@ function createMuscleRenderer(){
  void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),s=ivec2(span,0);
   vec4 c=texelFetch(imageMap,p,0);
+  if(span<=0){
+   // One physical pixel of coverage for subpixel nerve branches at low zoom.
+   if(span<0 && c.a==0.){
+    ivec2 edge=textureSize(imageMap,0)-1;
+    vec4 n=texelFetch(imageMap,min(p+ivec2(1,0),edge),0)+texelFetch(imageMap,min(p+ivec2(0,1),edge),0)
+          +texelFetch(imageMap,max(p-ivec2(1,0),ivec2(0)),0)+texelFetch(imageMap,max(p-ivec2(0,1),ivec2(0)),0);
+    if(n.a>0.)c=n*(.62/n.a);
+   }
+   result=c;return;
+  }
   float d=texelFetch(depthMap,p,0).r;
   float o=shadow(p+s,d)+shadow(p-s,d)+shadow(p+s.yx,d)+shadow(p-s.yx,d);
   result=vec4(c.rgb*(1.-o*vec3(1.,1.,.89)),c.a);
@@ -678,7 +689,7 @@ function createMuscleRenderer(){
    }
    gl.uniform3fv(u.eyeCentre,tissue.eye)
   }
-  gl.uniform1i(u.kind,tissue.eye?3:tissue.muscle?2:isBone(name,tissue)?1:name==='cerebellum'?5:0)
+  gl.uniform1i(u.kind,name.startsWith('zn')?4:tissue.eye?3:tissue.muscle?2:isBone(name,tissue)?1:name==='cerebellum'?5:0)
   gl.drawElements(gl.TRIANGLES,tissue.idx.length,tissue.idx.BYTES_PER_ELEMENT===4?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)
  }
  function group(c,fn){
@@ -690,7 +701,7 @@ function createMuscleRenderer(){
   gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   gl.disable(gl.DEPTH_TEST);gl.useProgram(shade.prog)
   gl.uniform1i(shade.u.imageMap,0);gl.uniform1i(shade.u.depthMap,1)
-  gl.uniform1i(shade.u.span,max(2,Math.round(c.m*1.65)))
+  gl.uniform1i(shade.u.span,c.nerve?(c.m<4?-1:0):max(2,Math.round(c.m*1.65)))
   gl.drawArrays(gl.TRIANGLES,0,3)
   return surface
  }
@@ -926,8 +937,7 @@ function muscleId(name){
   muscles.findIndex(e=>e[1]===selected&&e[0]===(name==='trapMid'?'trap':name))
 }
 function raster(name,rgb,side,cam,depth,pixel,active=false){
- const fast=cam.fast&&!solids[name].muscle
- const tissue=fast&&solids['~'+name]||solids[name]
+ const tissue=solids[name]
  const {vertices:v,idx:f}=tissue
  const p=tissue.screen??=new Float32Array(v.length/6*4)
  const {w,h,cx,cy,ca,sa,ct,st,m}=cam
@@ -954,10 +964,6 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
    a*=a;a*=a;a*=a;a*=a;g*=g;g*=g;g*=g;g*=g
    glossMap[k>>2]=a*(42+172*a*a)+35*g*g+17*rim*rim*rim
    p[k+3]=min(1.13,.53+.37*key+.15*fill+.075*rim+.00032*d)
-   continue
-  }
-  if(fast&&!specimen){
-   p[k+3]=min(1.13,(.48+.50*max(0,-.39*u-.51*b+.71*c)+.12*(1-max(0,c))+.0007*d+(active?.06:0))*(ao?1-.69*ao[k>>2]/255:1))
    continue
   }
   if(specimen){
@@ -1012,8 +1018,6 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
    rows[y].push([l[0]+(r[0]-l[0])*k,l[2]+(r[2]-l[2])*k])
   }
  }
- // Only cull closed, uncut surfaces while moving. Keep open and mirrored tissue double-sided.
- const cull=cam.fast&&!cut&&(name==='preview'||name==='brain'||name==='cerebellum')
  for(let i=0;i<f.length;i+=3){
   let a=f[i]*4,b=f[i+1]*4,c=f[i+2]*4
   let s0=0,s1=0,s2=0,cross=false
@@ -1028,7 +1032,7 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
   if((ax<0&&bx<0&&dx<0)||(ay<0&&by<0&&dy<0)||
      (ax>=w&&bx>=w&&dx>=w)||(ay>=h&&by>=h&&dy>=h))continue
   let det=(bx-ax)*(dy-ay)-(dx-ax)*(by-ay)
-  if(cull?det<=.00001:abs(det)<.00001)continue
+  if(abs(det)<.00001)continue
   let i0=max(0,Math.ceil(min(ax,bx,dx))),i1=min(w-1,Math.floor(max(ax,bx,dx)))
   let j0=max(0,Math.ceil(min(ay,by,dy))),j1=min(h-1,Math.floor(max(ay,by,dy)))
   if(i0>i1||j0>j1)continue
@@ -1140,22 +1144,18 @@ function eyesRelevant(view,n,landmark,muscle,branch){
 function eyeLayer(){
  return eyesRelevant(study,selected,step,detailIndex,pickedGroup)?alpha[2]:0
 }
+// Sections, landmark visibility and schematic fibres need CPU depth data.
+function sceneGPU(){
+ return (study==='muscle'||(zReal()&&solids.zn0_0)||(study==='brain'&&alpha[4]<=.005))?getMuscleRenderer():null
+}
 function anatomy(ctx,W,H,cam){
  bonePlane=null;muscleHitMap=null
- const specimen=study==='base',mus=study==='muscle',stable=!specimen&&alpha[5]>.005
- const moving=!!(fingers.size||typeof zooming!=='undefined'&&zooming)
+ const specimen=study==='base',mus=study==='muscle'
  if(!hasScene())return
- let gpu=mus&&typeof getMuscleRenderer==='function'&&getMuscleRenderer()
- // The fallback can simplify the background. Keep the same sampling
- // grid on muscular folds, including the frame when the pointer lifts.
- const fast=moving&&!gpu
- const low=typeof compactRender==='function'&&compactRender()
- const ratio=(specimen?solids.cranialLite?.starter:solids.consensus?.starter)&&!mus?min(1,760/max(W,H),sqrt(275000/(W*H))):low?(stable?min(1,1024/max(W,H),sqrt(620000/(W*H))):fast?min(.65,650/max(W,H),sqrt(300000/(W*H))):min(1.25,1280/max(W,H),sqrt(1050000/(W*H)))):
-  stable&&!gpu?min(1.25,1240/max(W,H),sqrt(920000/(W*H))):
-  fast?min(.76,780/max(W,H),sqrt(440000/(W*H))):
-  min(1.9,1730/max(W,H),sqrt(2100000/(W*H)))
+ let gpu=sceneGPU()
+ const ratio=surfaceRatio(W,H)
  const w=Math.round(W*ratio),h=Math.round(H*ratio)
- const c={...cam,w,h,textureScale:cam.m*1.9,fast,m:cam.m*ratio,cx:(cam.centerX??(W/2+shiftX))*ratio,cy:(cam.centerY??(H/2+shiftY-3))*ratio}
+ const c={...cam,w,h,textureScale:cam.m*1.9,m:cam.m*ratio,cx:(cam.centerX??(W/2+shiftX))*ratio,cy:(cam.centerY??(H/2+shiftY-3))*ratio}
  if(gpu&&!gpu.start(c)){muscleRenderer=null;gpu=null}
  if(!gpu&&(!paintSurface||paintSurface.width!==w||paintSurface.height!==h)){
   paintSurface=document.createElement('canvas');paintSurface.width=w;paintSurface.height=h
@@ -1170,7 +1170,7 @@ function anatomy(ctx,W,H,cam){
   }
   depthBuf.fill(-500);colors.data.fill(0);fn()
   // Keep the contact shadows on muscular folds throughout a gesture.
-  if(!c.nerve&&(!fast||stable)){
+  if(!c.nerve){
    const pixel=colors.data,span=max(2,Math.round(c.m*1.65)),dy=span*w
    for(let j=dy+span;j<w*h-dy-span;j++){
     const d=depthBuf[j];if(d===-500)continue
@@ -1208,16 +1208,16 @@ function anatomy(ctx,W,H,cam){
  }
  const brain=study==='brain',orb=orbitalView(),stem=stemView()
  const sides=sideChoice?[sideChoice===1?-1:1]:[-1,1]
- if(gpu){
+ if(mus&&gpu){
   c.pick=true
   muscleHitMap=(x,y)=>gpu.pick(Math.floor(x*w/W),Math.floor(y*h/H))
- }else if(mus&&(!moving||cam.scaling)){
+ }else if(mus){
   c.pick=pickBuffer?.length===w*h?pickBuffer.fill(0):(pickBuffer=new Uint8Array(w*h))
   muscleHitMap=(x,y)=>(c.pick[Math.floor(y*ratio)*w+Math.floor(x*ratio)]||0)-1
  }
  const ivory=[244,228,203]
  if(specimen){
-  const suffix=(moving||!wholeSkullComplete())&&wholeSkullParts.every(key=>solids[key+'Lite'])?'Lite':'';
+  const suffix=!wholeSkullComplete()&&wholeSkullParts.every(key=>solids[key+'Lite'])?'Lite':'';
   if(boneView==='map'&&solids.Lfront){
    c.colored=true
    c.pick=pickBuffer?.length===w*h?pickBuffer.fill(0):(pickBuffer=new Uint8Array(w*h))
@@ -1246,14 +1246,14 @@ function anatomy(ctx,W,H,cam){
    // same live depth buffer to position the opaque globes behind the rim.
    rememberBone();
    if(showEyes){
-    const ocular=prepareOcular('orbitalGlobe',moving)
+    const ocular=prepareOcular('orbitalGlobe')
     for(const side of [-1,1])shape(ocular,[234,224,215],side);
    }
   });
   return;
  }
  const bone=alpha[4]
- const skull=()=>{if(neckView()&&neckLevel===3)shape('occiput',ivory);else if(solids.consensus)shape(fast?'preview':'consensus',ivory)}
+ const skull=()=>{if(neckView()&&neckLevel===3)shape('occiput',ivory);else if(solids.consensus)shape('consensus',ivory)}
  function support(){
   shape('cervix',ivory)
   if(neckView()&&neckLevel===3)return
@@ -1277,7 +1277,7 @@ function anatomy(ctx,W,H,cam){
  }
  const eyes=eyeLayer()
  function globe(){
-  const ocular=prepareOcular('ocular',moving&&!gpu)
+  const ocular=prepareOcular('ocular')
   for(let side of sides){
    shape(ocular,[234,224,215],side)
    if(orb&&!focused){
@@ -1351,7 +1351,7 @@ function anatomy(ctx,W,H,cam){
   return
  }
  group(bone,skull)
- if(bone>.01&&solids.consensus){
+ if(!gpu&&bone>.01&&solids.consensus&&(study!=='atlas'||!zReal()||!solids.zn0_0)){
   if(!boneShadow||boneShadow.length!==depthBuf.length)boneShadow=new Float32Array(depthBuf.length)
   boneShadow.set(depthBuf)
   bonePlane={data:boneShadow,w,h,ratio,bone}
@@ -1366,7 +1366,7 @@ function anatomy(ctx,W,H,cam){
  if(zReal()&&solids.zn0_0){
   // Read the selected pair through bone, like the educational paths. Both sides share a depth buffer.
   const paths=selected===4?[4,12,13,14]:[selected],active=selected===4?(pickedGroup||stepGroup(step)):0
-  c.nerve=true;c.fast=false
+  c.nerve=true
   const paintNerve=(id,rgb)=>{
    for(const side of sides)shape('zn'+id+'_'+(side>0?1:0),rgb)
   }
@@ -1374,7 +1374,7 @@ function anatomy(ctx,W,H,cam){
    for(let id=0;id<15;id++)if(!paths.includes(id))paintNerve(id,[65,160,184])
   })
   ctx.save()
-  if(!moving){ctx.shadowColor='#492215a6';ctx.shadowBlur=2.1;ctx.shadowOffsetY=1}
+  ctx.shadowColor='#492215a6';ctx.shadowBlur=2.1;ctx.shadowOffsetY=1
   group(1,()=>paths.forEach((id,j)=>{
    const tint=[[255,191,52],[53,194,249],[255,104,86],[158,228,70]][j]
    paintNerve(id,active&&j&&active!==j?tint.map(c=>c*.6+68):tint)
@@ -1383,46 +1383,30 @@ function anatomy(ctx,W,H,cam){
  }
 }
 
-// A change of magnification at a fixed angle is a 2D transform of the
-// projected anatomy. Reuse it until the view leaves the cached margins.
-// Nerves and labels are projected separately at the exact current scale.
+// Reuse a projection only at the exact same camera and pixel grid.
 let backdrop,backKey='',cachedView
 function sceneSurface(ctx,W,H,cam,dpr){
- const moving=fingers.size||zooming
- const useGPU=study==='muscle'&&typeof getMuscleRenderer==='function'&&getMuscleRenderer()
- if(useGPU||moving&&!cam.scaling||!hasScene()){
+ if(sceneGPU()||!hasScene()){
   backKey=''
   anatomy(ctx,W,H,cam)
   return
  }
- const key=[W,H,dpr,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
+ const key=[W,H,dpr,resolution,cam.m,shiftX,shiftY,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
   detailIndex,neckLevel,neckIndex,focused,orbitalView(),stemView(),
   study==='base'?[skullWhole,skullJaw,skullOrbits,boneView]:false,headContext,zReal(),step,pickedGroup,only,
   alpha[0],alpha[1],eyeLayer(),alpha[3],alpha[4],alpha[5],geometryVersion].join('|')
- const x=W/2+shiftX,y=H/2+shiftY-3
- if(key===backKey){
-  const k=cam.m/cachedView.m,left=x-k*cachedView.x,top=y-k*cachedView.y
-  const exact=k===1&&left===0&&top===0&&!cachedView.preview
-  if(exact||cam.scaling&&k<=1.75&&left<=0&&top<=0&&left+W*k>=W&&top+H*k>=H){
-   ctx.drawImage(backdrop,left,top,W*k,H*k)
-   bonePlane=cachedView.plane&&{...cachedView.plane,left,top,ratio:cachedView.plane.ratio/k}
-   muscleHitMap=cachedView.pick&&((u,v)=>cachedView.pick((u-left)/k,(v-top)/k))
-   return
-  }
+ const w=ctx.canvas.width,h=ctx.canvas.height
+ if(key!==backKey){
+  if(!backdrop)backdrop=document.createElement('canvas')
+  if(backdrop.width!==w||backdrop.height!==h){backdrop.width=w;backdrop.height=h}
+  const out=backdrop.getContext('2d')
+  out.setTransform(w/W,0,0,h/H,0,0);out.clearRect(0,0,W,H)
+  anatomy(out,W,H,cam)
+  cachedView={plane:bonePlane,pick:muscleHitMap}
+  backKey=key
  }
- if(!backdrop)backdrop=document.createElement('canvas')
- const w=Math.round(W*dpr),h=Math.round(H*dpr)
- if(backdrop.width!==w||backdrop.height!==h){backdrop.width=w;backdrop.height=h}
- const out=backdrop.getContext('2d')
- out.setTransform(dpr,0,0,dpr,0,0);out.clearRect(0,0,W,H)
- const k=cam.scaling?1.32:1,left=W*(1-k)/2,top=H*(1-k)/2
- const centerX=(x-left)/k,centerY=(y-top)/k,m=cam.m/k
- anatomy(out,W,H,{...cam,centerX,centerY,m})
- backKey=key
- cachedView={m,x:centerX,y:centerY,preview:!!cam.scaling,plane:bonePlane,pick:muscleHitMap}
- ctx.drawImage(backdrop,left,top,W*k,H*k)
- if(bonePlane)bonePlane={...bonePlane,left,top,ratio:bonePlane.ratio/k}
- if(muscleHitMap&&k!==1)muscleHitMap=(u,v)=>cachedView.pick((u-left)/k,(v-top)/k)
+ bonePlane=cachedView.plane;muscleHitMap=cachedView.pick
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(backdrop,0,0);ctx.restore()
 }
 function releaseSurfaces(){
  if(typeof muscleRenderer!=='undefined'&&muscleRenderer)muscleRenderer.release()
@@ -1432,7 +1416,7 @@ function releaseSurfaces(){
  backKey='';cachedView=backdrop=paintSurface=paintCtx=depthBuf=colors=bonePlane=boneShadow=muscleHitMap=pickBuffer=null
  fibreCanvas=fibreCtx=fibrePixels=fibreDepth=null
  for(const mesh of Object.values(solids))mesh.screen=null
- if((economy||resolution==='eco')&&solids["~brain"]&&(detailedLayers.size||resolution==='eco')&&!loadingAnatomy){
+ if((resolution==='auto'&&economy||resolution==='eco')&&solids["~brain"]&&(detailedLayers.size||resolution==='eco')&&!loadingAnatomy){
   for(const name of Object.keys(solids))if(name.startsWith("~")&&(!name.startsWith('~zn')||resolution==='eco'))solids[name.slice(1)]=solids[name]
   detailedLayers.clear();geometryVersion++;ready=false
  }
@@ -2047,10 +2031,8 @@ for(const list of examples)for(const e of list)for(const {path,lengths} of e.pat
  })
 let fibreCanvas,fibreCtx,fibrePixels,fibreDepth
 function beginFibres(W,H,m,project,destination=ctx){
- const moving=fingers.size||zooming
- const low=typeof compactRender==='function'&&compactRender()
- const ratio=low?min(1.2,1200/max(W,H),sqrt((moving?380000:1050000)/(W*H))):min(moving?1.05:2,1760/max(W,H),sqrt((moving?650000:2100000)/(W*H)))
- const w=Math.ceil(W*ratio),h=Math.ceil(H*ratio)
+ const ratio=surfaceRatio(W,H)
+ const w=Math.round(W*ratio),h=Math.round(H*ratio)
  if(!fibreCanvas||fibreCanvas.width!==w||fibreCanvas.height!==h){
   fibreCanvas=document.createElement('canvas');fibreCanvas.width=w;fibreCanvas.height=h
   fibreCtx=fibreCanvas.getContext('2d')
@@ -2116,11 +2098,11 @@ function beginFibres(W,H,m,project,destination=ctx){
  function finish(){
   fibreCtx.putImageData(fibrePixels,0,0)
   destination.save()
-  if(bonePlane&&!moving){
+  if(bonePlane){
    destination.shadowColor='#220e08a6';destination.shadowBlur=2.7
    destination.shadowOffsetY=1.35;destination.shadowOffsetX=1
   }
-  destination.drawImage(fibreCanvas,0,0,w/ratio,h/ratio)
+  destination.drawImage(fibreCanvas,0,0,W,H)
   destination.restore()
  }
  return {paint,finish}
@@ -2446,7 +2428,7 @@ function initLayers(){
  ;['Позвонки и хрящи','Мозг','Глаза','Другие пары','Череп','Мышцы'].forEach((t,i)=>{
  let l=document.createElement('label')
  l.innerHTML=t+'<input type="range" min="0" max="100" step="5" value="100" aria-label="'+t+'">'
- el.append(l);l.querySelector('input').oninput=e=>{alpha[i]=Number(e.target.value)/100;if(i===3)only=false;interacting();syncLayerControls();request()}
+ el.append(l);l.querySelector('input').oninput=e=>{alpha[i]=Number(e.target.value)/100;if(i===3)only=false;syncLayerControls();request()}
  })
  let s=document.createElement('div');s.className='sides';el.append(s)
  ;['Обе стороны','Левая','Правая'].forEach((x,i)=>button(s,x,()=>{sideChoice=i;syncLayerControls();request()}))
@@ -3012,7 +2994,7 @@ function zoomPoint(x,y){
  if(reduceMotion.matches){
   ;[scale,shiftX,shiftY]=target;zoomTarget=null
  }else{zoomTime=performance.now()-12;zoomTarget=target}
- scaling=true;interacting();request()
+ request()
 }
 let lastTouch
 function doubleTap(e,r){
@@ -3797,21 +3779,20 @@ function lightGeometry(){
   !(study==='base'&&(!economy&&!navigator.connection?.saveData||soloBone()))&&scale<1.4&&study!=='brain'&&study!=='muscle'&&alpha[5]===0
 }
 let resolution=readSetting('quality','auto')
-let economy=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4
-let speedCount=0,speedTotal=0,warmTimer
-function compactRender(){return resolution==='eco'||resolution==='auto'&&economy}
+const economy=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4
+let warmTimer
+// Fixed budgets for each display and preset. Never resize because of frame time.
 function screenRatio(w,h){
- const low=compactRender()
- if(smallDevice.matches&&resolution==='auto')return Math.min(devicePixelRatio||1,low?1.25:1.55,Math.sqrt(1000000/(w*h)))
- return Math.min(devicePixelRatio||1,low?1.25:2,Math.sqrt((low?1350000:3200000)/(w*h)))
+ const full=resolution==='full',eco=resolution==='eco'
+ const cap=full?3:eco?1.35:economy?2:2.5
+ const pixels=full?4200000:eco?1200000:economy?1900000:3200000
+ return Math.min(devicePixelRatio||1,cap,4096/Math.max(w,h),Math.sqrt(pixels/(w*h)))
 }
-function sampleSpeed(ms){
- if(economy||resolution!=='auto'||study==='muscle'||!fingers.size||!solids.brain||ms<1)return
- speedTotal+=ms
- if(++speedCount>=10){
-  economy=speedTotal/speedCount>29
-  speedCount=speedTotal=0
- }
+function surfaceRatio(w,h){
+ const full=resolution==='full',eco=resolution==='eco'
+ const target=Math.max(screenRatio(w,h),full?2.25:eco?1:economy?1.5:2)
+ const pixels=full?3800000:eco?960000:economy?1550000:2450000
+ return Math.min(target,4096/Math.max(w,h),Math.sqrt(pixels/(w*h)))
 }
 function warmChapter(n){
  clearTimeout(warmTimer)
@@ -3828,12 +3809,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='13.0.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-aa13001bf9'
+const releaseVersion='13.1.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-aa131fixed'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nervi-public-v13'
+const portableTemplateRevision='nervi-public-v131'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -3917,10 +3898,10 @@ async function offlineDownload(asFile=false){
 }
 function storagePanel(){
  const el=modal('Офлайн и производительность')
- el.innerHTML='<h3>Качество 3D</h3><select aria-label="Качество 3D"><option value="auto">Автоматически</option><option value="full">Высокое</option><option value="eco">Экономное</option></select><p>Автоматический режим загружает подробную модель при увеличении от 140%, при изучении мозга или мышц. Для минимального расхода трафика выберите «Экономное».</p><h3>Атлас без интернета</h3><p>Сохраните автономный HTML-файл (около 48 МБ). После загрузки откройте его в браузере. Внутри есть модель, все иллюстрации и задания. Заметки и прогресс с сайта в файл не переносятся.</p><progress id="cacheProgress" max="'+(offlineAssets.length+1)+'"></progress><p role="status" id="offlineState"></p>'
+ el.innerHTML='<h3>Качество 3D</h3><select aria-label="Качество 3D"><option value="auto">Автоматически</option><option value="full">Высокое</option><option value="eco">Экономное</option></select><p>Во время вращения и приближения чёткость сохраняется. В автоматическом режиме подробная модель загружается при увеличении от 140%, а также при изучении мозга и мышц. Выберите «Высокое» для мелких деталей или «Экономное» для слабых устройств.</p><h3>Атлас без интернета</h3><p>Сохраните автономный HTML-файл (около 48 МБ). После загрузки откройте его в браузере. Внутри есть модель, все иллюстрации и задания. Заметки и прогресс с сайта в файл не переносятся.</p><progress id="cacheProgress" max="'+(offlineAssets.length+1)+'"></progress><p role="status" id="offlineState"></p>'
  const select=el.querySelector('select')
  select.value=resolution
- select.onchange=()=>{resolution=select.value;zDetailFailed=false;anatomyError=skullError=false;saveSetting('quality',resolution);refreshGeometry();releaseSurfaces();request()}
+ select.onchange=()=>{resolution=select.value;zDetailFailed=false;anatomyError=skullError=false;saveSetting('quality',resolution);releaseSurfaces();refreshGeometry();request()}
  if(portable||nativeAtlas){
   $('cacheProgress').hidden=true
   el.querySelector('h3:last-of-type + p').textContent=nativeAtlas?
@@ -4014,7 +3995,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-aa13001bf9'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-aa131fixed'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -4790,8 +4771,7 @@ const byImg=Object.fromEntries(pics.flat().map(p=>[p.im,p]))
 let lastFit=0,lastW=0,lastH=0
 function request(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function draw(time=performance.now()){
- const begun=performance.now()
- try{drawModel(time);if(stageTimer?.paused)paintTrace()}finally{sampleSpeed(performance.now()-begun)}
+ drawModel(time);if(stageTimer?.paused)paintTrace()
 }
 function nerveAnchor(n,i,side,q){
  const obj=solids['zn'+(n===4&&i?11+i:n)+'_'+side]
@@ -4822,12 +4802,12 @@ function drawModel(time){
    zoomTime=time
    if(next===zoomTarget)zoomTarget=null
    else request()
-   scaling=true;interacting()
+   
   }
  }
  const dpr=screenRatio(W,H)
  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H)
  const pivot=focusPoint(),orb=orbitalView(),stem=stemView()
  if(study!=='base'&&!hasScene()&&!anatomyError){
   ctx.save();ctx.textAlign='center';ctx.font='15px Arial';ctx.fillStyle=document.documentElement.classList.contains('night')?'#fff':'#3e3761'
@@ -4864,7 +4844,7 @@ function drawModel(time){
   shadow.addColorStop(0,'#09082030');shadow.addColorStop(1,'#09082000')
   ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- sceneSurface(ctx,W,H,{ca,sa,ct,st,m,pivot,scaling:scaling||fingers.size===2},dpr)
+ sceneSurface(ctx,W,H,{ca,sa,ct,st,m,pivot},dpr)
  if(study==='base'){drawLab(project,path,W,H,dpr);return}
  if(neckView()&&neckLevel){drawNeck(project,W,H);return}
  const solidNerves=zReal()&&!!solids.zn0_0
@@ -4974,7 +4954,7 @@ function changeScale(k,x=0,y=0){
   ;[scale,shiftX,shiftY]=target
   zoomTarget=null
  }
- scaling=true;interacting()
+ 
  $('viewport').toggleAttribute('data-engaged',true)
  request()
 }
@@ -4984,7 +4964,7 @@ function pinchScale(k,x,y,dx,dy){
  request()
 }
 function view(a=-.41,b=.045){
- zoomTarget=null;zooming=scaling=false;clearTimeout(zoomEnd)
+ zoomTarget=null
  angle=a;tilt=b;scale=1;shiftX=shiftY=0;request()
  viewBtns.forEach(([btn],i)=>{
  const title=study==='base'?skullViewNames()[i]:['Ракурс','Спереди','Сбоку','Сзади'][i]
@@ -5011,7 +4991,7 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  if(fingers.size>=2||e.button===1)return
  $('viewport').toggleAttribute('data-engaged',true)
- zoomTarget=null;scaling=false
+ zoomTarget=null
  canvas.setPointerCapture(e.pointerId)
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,move:e.button===2?10:0})
  if(fingers.size===2){lastTouch=null;for(const p of fingers.values())p.move=10}
@@ -5074,15 +5054,11 @@ canvas.onpointerup=e=>{
  if(min(...d)<24)($('paired')?pairedStep:selectStep)(d.indexOf(min(...d)))
 }
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(fingers.delete(e.pointerId))request()}
-let zooming=false,scaling=false,zoomEnd
-function interacting(){
- zooming=true;clearTimeout(zoomEnd);zoomEnd=setTimeout(()=>{zooming=scaling=false;request()},110)
-}
 canvas.onwheel=e=>{
  e.preventDefault()
  changeScale(wheelFactor(e.deltaY,e.deltaMode,canvas.clientHeight,e.ctrlKey),e.offsetX-canvas.clientWidth/2,e.offsetY-canvas.clientHeight/2+3)
 }
-canvas.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.startsWith('Arrow')){interacting();clearActiveView();e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt=max(-1.55,min(1.55,tilt+((e.key==='ArrowUp')-(e.key==='ArrowDown'))*.15));request()}if(['+','='].includes(e.key))changeScale(1.2);if(e.key==='-')changeScale(1/1.2);if(e.key==='0')labView()}
+canvas.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.startsWith('Arrow')){clearActiveView();e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt=max(-1.55,min(1.55,tilt+((e.key==='ArrowUp')-(e.key==='ArrowDown'))*.15));request()}if(['+','='].includes(e.key))changeScale(1.2);if(e.key==='-')changeScale(1/1.2);if(e.key==='0')labView()}
 let focusBtn=button($('layers'),'Изолировать',()=>{only=!only;if(!only&&!alpha[3])alpha[3]=1;syncLayerControls();request()},'focus','btn','Показать только выбранную пару')
 let layersBtn=button($('layers'),'Слои',()=>{$('layerbox').hidden=!$('layerbox').hidden},'tune','btn','Настроить слои и стороны')
 const skullVaultButton=button($('layers'),'Целый череп',toggleSkullVault,'cube','btn')
