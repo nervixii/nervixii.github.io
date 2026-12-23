@@ -1,6 +1,6 @@
-const version='13.1.0',root=new URL(self.registration.scope)
-const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-aa131fixed'
-const core=['./','index.html','app.js','atlas.css','nervi.svg','study-bank.js']
+const version='14.2.3',root=new URL(self.registration.scope)
+const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-nx1423mobile'
+const core=['atlas.webmanifest','icon-180.png','icon-192.png','icon-512.png','./','index.html','app.js','atlas.css','nervi.svg','study-bank.js']
 const here=file=>new URL(file,root).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(key)
@@ -20,7 +20,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.ports[0]?.postMessage(version+'-aa131fixed')
+ if(e.data==='version')e.ports[0]?.postMessage(version+'-nx1423mobile')
  if(e.data==='installed-offline')e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name!==key&&(name.startsWith(prefix)||root.pathname==='/'&&name==='nervi-xii-24'))await caches.delete(name)
  })())
@@ -31,8 +31,8 @@ self.addEventListener('fetch',event=>{
  const file=url.pathname.slice(root.pathname.length)
  const tracked=!!url.search&&request.mode==='navigate'&&/^(?:index\.html)?$/.test(file)&&[...url.searchParams.keys()].every(k=>/^utm_[a-z0-9_]+$/i.test(k))
  if(url.search&&!tracked)return
- const asset=/^(?:atlas-cover|(?:thumb\/)?\d+)\.webp$|^(?:(?:aa13|z12)-(?:neural|frame|muscles|motion|nerves|lite|skull))\.bin$/.test(file)
- if(!asset&&!/^(?:index\.html|[\w-]+\.(?:js|css|svg))?$/.test(file))return
+ const asset=/^(?:atlas-cover|(?:thumb\/)?\d+)\.webp$|^(?:(?:aa13|aa14|z12)-(?:neural|frame|muscles|motion|nerves|lite|skull))\.bin$/.test(file)
+ if(!asset&&!/^(?:index\.html|[\w-]+\.(?:js|css|svg|png|webmanifest))?$/.test(file))return
  let saving
  const answer=(async()=>{
   const id=here(file)
