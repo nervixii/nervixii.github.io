@@ -4319,6 +4319,7 @@ function toolbox(){
  }
  if(!exam)menuCard(el,'Перенос прогресса','Сохранить или загрузить данные','download',transferPanel)
  menuCard(el,'Офлайн и производительность','Загрузка атласа и качество 3D','download',storagePanel)
+ if(!portable&&!exam&&location.protocol!=='file:')menuCard(el,'Обновления','Версия '+releaseVersion,'reset',window.nxUpdates)
  menuCard(el,'О приложении','Nervi XII · '+releaseVersion,'info',help)
 }
 function examsMenu(){
@@ -4607,12 +4608,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='14.2.3'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1423mobile'
+const releaseVersion='14.3.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1430'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nervi-public-v1423-tap'
+const portableTemplateRevision='nx1430'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4793,7 +4794,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1423mobile'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1430'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -5335,7 +5336,13 @@ function showPlan(){
 function transferGroups(){
  return {questions:questionProgress,notes:noteRecords,favorites:favoriteRecords,mistakes:mistakeRecords,mastery:masteryRecords}
 }
+function exportProgressAndroid(){
+ const data={format:'NerviXII',version:1,groups:{},resume:lastAtlasTarget}
+ for(const [name,store] of Object.entries(transferGroups()))data.groups[name]=[...store.entries()]
+ window.atlasPickFile('nervi.save',JSON.stringify(data))
+}
 function exportProgress(){
+ if(location.hostname==='appassets.androidplatform.net')return exportProgressAndroid()
  const data={format:'NerviXII',version:1,groups:{},resume:lastAtlasTarget}
  for(const [name,store] of Object.entries(transferGroups()))data.groups[name]=[...store.entries()]
  const a=document.createElement('a')
@@ -5374,7 +5381,56 @@ function validateTransfer(data){
  }
  return changes
 }
+function transferPanelAndroid(){
+ const el=modal('Перенос прогресса')
+ el.innerHTML='<p>Сохраните заметки, избранное, отметки, результаты и ошибки в файл. Откройте его на другом устройстве или на новом сайте. Данные не отправляются на сервер.</p>'
+ button(el,'Сохранить JSON',exportProgress,'download','btn mainAction')
+
+ const status=document.createElement('p');status.setAttribute('role','status')
+ button(el,'Выбрать файл',()=>window.atlasPickFile('nervi.open',''),'','btn')
+ el.append(status)
+ const apply=button(el,'Добавить данные',()=>{
+  const written=[]
+  try{
+   for(const [key,value] of changes){
+    const old=localStorage.getItem(key)
+    if(old!==null&&JSON.parse(old)?.deleted!==true)continue
+    localStorage.setItem(key,value);written.push([key,old])
+   }
+   location.reload()
+  }catch{
+   for(const [key,old] of written)try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old)}catch{}
+   status.textContent='Не удалось сохранить данные. Проверьте свободное место в браузере.'
+  }
+ },'','btn mainAction')
+ let changes=[]
+ apply.hidden=true
+ let parts=[]
+ window.atlasPickFile=(op,value)=>{
+  parts=[]
+  apply.hidden=true
+  status.textContent=''
+  if(window.prompt(op,value)!=='ok')status.textContent='Не удалось открыть выбор файла. Попробуйте ещё раз.'
+ }
+ window.atlasFileResult=(state,chunk)=>{
+  if(state==='part'){parts.push(chunk);return}
+  if(state==='cancel'){parts=[];return}
+  if(state==='saved'){status.textContent='Файл сохранён.';return}
+  if(state==='error'){parts=[];status.textContent='Не удалось открыть или сохранить файл.';return}
+  apply.hidden=true
+  try{
+   const bytes=Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0))
+   changes=validateTransfer(JSON.parse(new TextDecoder().decode(bytes)))
+   status.textContent=changes.length?'Новых записей — '+changes.length+'. Текущие записи сохранятся. После добавления страница обновится.':'Все записи уже есть на этом устройстве.'
+   apply.hidden=!changes.length
+  }catch{status.textContent='Выберите корректный файл прогресса Nervi XII до 8 МБ.'}
+  parts=[]
+ }
+}
+
+;
 function transferPanel(){
+ if(location.hostname==='appassets.androidplatform.net')return transferPanelAndroid()
  const el=modal('Перенос прогресса')
  el.innerHTML='<p>Сохраните заметки, избранное, отметки, результаты и ошибки в файл. Откройте его на другом устройстве или на новом сайте. Данные не отправляются на сервер.</p>'
  button(el,'Скачать JSON',exportProgress,'download','btn mainAction')
@@ -6105,3 +6161,97 @@ if(!portable&&!nativeAtlas&&document.body.classList.contains('welcoming')){
     motionAhead=modelFile('aa13-motion.bin').catch(()=>{motionAhead=null;return null})
   },350)
 }
+
+;(()=>{
+ if(portable)return
+ let pending,task,busy=false,status='',custom=false,buttonCheck
+ const url=path=>new URL('./nx/'+path,location.href).href
+ async function call(path){
+  const response=await fetch(url(path),{headers:{'X-Nervi':'1'},cache:'no-store'})
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(!data.ok)throw Error()
+  return data
+ }
+ function paint(){
+  const text=$('nxStatus');if(!text)return
+  text.textContent=status
+  $('nxActivity').hidden=!busy
+  $('nxAction').disabled=busy
+  $('nxAction').textContent=busy?'Подождите…':pending?'Обновить':'Проверить обновления'
+  $('nxAction').setAttribute('aria-label',$('nxAction').textContent)
+  $('nxRestore').hidden=!custom||busy
+  $('nxCurrent').textContent='Версия '+releaseVersion
+  const stamp=Number(localStorage.getItem('nx.lastCheck'))
+  $('nxTime').textContent=stamp?'Последняя проверка · '+new Date(stamp).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):''
+ }
+ function hint(){
+  if(!pending||$('atlasUpgrade')||exam||document.hidden||$('modal').open)return
+  const box=document.createElement('aside')
+  box.id='atlasUpgrade';box.setAttribute('role','status')
+  box.textContent='Доступна версия '+pending.version
+  button(box,'Посмотреть',()=>{box.remove();panel()},'download','btn')
+  button(box,'Позже',()=>box.remove(),'','btn')
+  document.body.append(box)
+ }
+ async function check(quiet=false){
+  if(task)return task
+  busy=true;pending=null;status='Проверяем обновления…';paint()
+  task=(async()=>{
+   try{
+    if(nativeAtlas){
+     const data=await call('check')
+     custom=data.custom
+     if(data.newer)pending=data
+    }else{
+     const sw=await Promise.race([workerReady,new Promise(resolve=>setTimeout(()=>resolve(null),9000))])
+     if(!sw)throw Error()
+     await sw.update()
+     const r=await fetch('nx-channel.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+     if(!r.ok)throw Error()
+     const data=await r.json()
+     if(data.format!==1||!/^\d{1,3}(\.\d{1,3}){2}$/.test(data.version))throw Error()
+     if(data.build>releaseVersion.split('.').reduce((a,v)=>1000*a+Number(v),0))pending={version:data.version}
+    }
+    try{localStorage.setItem('nx.lastCheck',String(Date.now()))}catch{}
+    status=pending?'Доступна версия '+pending.version+(nativeAtlas?' · '+(pending.bytes<1048576?Math.ceil(pending.bytes/1024)+' КБ':(pending.bytes/1048576).toFixed(1).replace('.',',')+' МБ'):'')+'. После обновления атлас откроется заново.':'Установлена последняя версия.'
+    if(quiet)hint()
+   }catch{status='Не удалось проверить обновления. Проверьте подключение и повторите попытку. Атлас доступен без сети.'}
+   finally{busy=false;task=null;paint()}
+  })()
+  return task
+ }
+ async function apply(reset=false){
+  if(busy||exam||offlineJob.active)return
+  if(!pending&&!reset)return check()
+  busy=true;status=reset?'Восстанавливаем встроенную версию…':'Загружаем и проверяем файлы…';paint()
+  try{
+   if(nativeAtlas)await call(reset?'reset':'apply/'+pending.build)
+   else{
+    const sw=await workerReady;await sw.update()
+    if(sw.installing)await new Promise((ok,no)=>{
+     const installing=sw.installing
+     const timeout=setTimeout(no,45000)
+     installing.addEventListener('statechange',()=>{if(['activated','redundant'].includes(installing.state)){clearTimeout(timeout);installing.state==='activated'?ok():no()}})
+    })
+   }
+   location.reload()
+  }catch{busy=false;pending=null;status='Обновление не применено. Текущая версия сохранена. Проверьте сеть и свободное место.';paint()}
+ }
+ function panel(){
+  $('atlasUpgrade')?.remove()
+  const el=modal('Обновления')
+  el.innerHTML='<div class="nxVersion"><img src="nervi.svg" width="46" height="46" alt=""><div><b>Nervi XII</b><div id="nxCurrent"></div></div></div><p role="status" id="nxStatus"></p><progress id="nxActivity" hidden></progress><div id="nxButtons"></div><p id="nxTime"></p><p id="nxFoot"></p>'
+  $('nxFoot').textContent=nativeAtlas?'Загружаются только изменённые материалы и интерфейс. Заметки, избранное и прогресс остаются на устройстве.':'Веб-приложение получает новые версии с сайта. Прогресс хранится на этом устройстве.'
+  button($('nxButtons'),'Проверить обновления',()=>apply(),'','btn mainAction').id='nxAction'
+  button($('nxButtons'),'Вернуться к встроенной версии',()=>{if(confirm('Открыть встроенную версию атласа? Заметки и прогресс сохранятся.'))apply(true)},'','btn').id='nxRestore'
+  paint()
+  if(!pending&&!busy)check()
+ }
+ window.nxUpdates=panel
+ if(nativeAtlas){
+  const auto=()=>{try{if(!document.hidden&&!busy&&!exam&&!pending&&Date.now()-Number(localStorage.getItem('nx.lastCheck')||0)>86400000)check(true)}catch{}}
+  setTimeout(auto,5000)
+  document.addEventListener('visibilitychange',auto)
+ }
+})()

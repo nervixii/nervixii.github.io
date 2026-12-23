@@ -1746,3 +1746,14 @@ body.solo #details{display:none!important}
 @supports selector(:has(:focus-visible)){
  #cpPick:focus-within:not(:has(:focus-visible)){outline:none}
 }
+
+.nxVersion{display:flex;align-items:center;gap:14px;padding-block:12px 6px}
+.nxVersion b{font-size:21px;color:var(--ink)}
+#nxCurrent,#nxTime,#nxFoot{color:var(--dim);font-size:14px}
+#nxStatus{margin-block:18px;line-height:1.55}
+#nxButtons{display:grid;gap:10px}
+#nxButtons button{width:100%;min-height:46px;white-space:normal;padding:11px 14px;line-height:1.35}
+#nxButtons button[hidden],#nxActivity[hidden]{display:none!important}
+#nxTime:empty{display:none}
+#nxFoot{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+#nxActivity{display:block;width:100%;height:6px;margin-bottom:16px;accent-color:var(--action)}

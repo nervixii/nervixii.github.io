@@ -1,5 +1,5 @@
-const version='14.2.3',root=new URL(self.registration.scope)
-const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-nx1423mobile'
+const version='14.3.0',root=new URL(self.registration.scope)
+const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-nx1430'
 const core=['atlas.webmanifest','icon-180.png','icon-192.png','icon-512.png','./','index.html','app.js','atlas.css','nervi.svg','study-bank.js']
 const here=file=>new URL(file,root).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -7,6 +7,33 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  // Preserve a working installation until all entry files can be retrieved.
  const requests=core.map(file=>new Request(here(file),{cache:'reload'}))
  await cache.addAll(requests)
+ // Reuse a complete offline installation. Verify content before reusing a file.
+ const previous=(await caches.keys()).filter(n=>n.startsWith(prefix)&&n!==key).reverse()
+ for(const previousKey of previous){
+  const old=await caches.open(previousKey)
+  if(!await old.match(here('58.webp'))||!await old.match(here('thumb/58.webp')))continue
+  const channel=await (await fetch(here('nx-channel.json'),{cache:'no-store'})).json()
+  if(channel.version!==version)throw Error('Release in progress')
+  const files=Object.entries(channel.files).filter(([f])=>!core.includes(f))
+  async function verified(response,hash){
+   if(!response?.ok)return false
+   const raw=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())
+   return [...new Uint8Array(raw)].map(x=>x.toString(16).padStart(2,'0')).join('')===hash
+  }
+  async function copy(){
+   while(files.length){
+    const [file,[hash]]=files.shift(),url=here(file)
+    let r=await old.match(url)
+    if(!await verified(r,hash)){
+     r=await fetch(url,{cache:'reload'})
+     if(!await verified(r,hash))throw Error(file)
+    }
+    await cache.put(url,r)
+   }
+  }
+  await Promise.all([copy(),copy(),copy()])
+  break
+ }
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -16,11 +43,11 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const name of keys)if(name!==key&&(name.startsWith(prefix)||root.pathname==='/'&&name==='nervi-xii-24')){
   const old=await caches.open(name)
   // Keep the previous complete offline copy until the new one is complete.
-  if(!(await old.match(here('58.webp'))))await caches.delete(name)
+  if(await (await caches.open(key)).match(here('58.webp'))||!(await old.match(here('58.webp'))))await caches.delete(name)
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.ports[0]?.postMessage(version+'-nx1423mobile')
+ if(e.data==='version')e.ports[0]?.postMessage(version+'-nx1430')
  if(e.data==='installed-offline')e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name!==key&&(name.startsWith(prefix)||root.pathname==='/'&&name==='nervi-xii-24'))await caches.delete(name)
  })())
@@ -38,7 +65,7 @@ self.addEventListener('fetch',event=>{
   const id=here(file)
   let cache,saved
   try{cache=await caches.open(key);saved=await cache.match(id)}catch{}
-  if(asset&&saved&&!['reload','no-cache','no-store'].includes(request.cache))return saved
+  if((asset||core.includes(file||'./'))&&saved&&!['reload','no-cache','no-store'].includes(request.cache))return saved
   try{
    const res=await fetch(request)
    if(saved&&res.status>=500&&request.cache!=='reload')return saved
