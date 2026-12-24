@@ -543,15 +543,11 @@ for(let side=0;side<2;side++){
 
 ;
 /* --- camera.js --- */
-// Coordinates are in CSS pixels relative to the projected centre of the model.
-function zoomAround(scale,shiftX,shiftY,factor,x,y,dx=0,dy=0){
- const target=Math.min(6,Math.max(.54,scale*factor))
- const ratio=target/scale
- return [target,x+dx+(shiftX-x)*ratio,y+dy+(shiftY-y)*ratio]
-}
-function pinchState(fingers){
+// Rotation and zoom share a fixed pivot. Ignore the centroid of the touch pair.
+const clampZoom=value=>Math.min(6,Math.max(.54,value))
+function pinchDistance(fingers){
  const [a,b]=fingers.values()
- return [(a.x+b.x)/2,(a.y+b.y)/2,Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))]
+ return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
 }
 const boneFit={"eth": [[50.3, 1.9, 0.0], 78], "front": [[49.2, -58.4, 0.0], 197], "con": [[54.7, 24.1, 0.0], 57], "lac": [[65.5, 1.8, 0.0], 50], "max": [[63.6, 24.2, 0.0], 141], "nas": [[86.5, -1.9, 0.0], 48], "occ": [[-48.8, -15.5, 0.0], 219], "pal": [[39.0, 23.5, 0.0], 85], "par": [[-32.3, -60.1, 0.0], 265], "sph": [[25.5, 2.2, 0.0], 156], "tem": [[-6.7, 1.6, 0.0], 211], "vom": [[48.2, 18.7, 0.0], 74], "zyg": [[48.8, 6.4, 0.0], 158], "jaw": [[39.4, 50.0, 0.0], 174], "cav": [[50.7, -19.3, 0.0], 107]}
 function soloBone(){return study==='base'&&!!boneFit[boneView]&&!!solids.Lfront}
@@ -603,9 +599,8 @@ function wheelFactor(delta,unit,height,pinch){
 }
 function zoomStep(from,to,elapsed){
  const t=1-Math.exp(-Math.max(1,elapsed)/45)
- if(t>.98||Math.abs(to[0]/from[0]-1)<.0015&&Math.hypot(to[1]-from[1],to[2]-from[2])<.6)return to
- // Interpolating all coordinates together keeps the point under the cursor still.
- return from.map((value,i)=>value+(to[i]-value)*t)
+ if(t>.98||Math.abs(to/from-1)<.0015)return to
+ return from+(to-from)*t
 }
 
 ;
@@ -1346,7 +1341,7 @@ function anatomy(ctx,W,H,cam){
  let gpu=cam.course?getMuscleRenderer():sceneGPU()
  const ratio=surfaceRatio(W,H)
  const w=Math.round(W*ratio),h=Math.round(H*ratio)
- const c={...cam,w,h,textureScale:cam.m*1.9,m:cam.m*ratio,cx:(cam.centerX??(W/2+shiftX))*ratio,cy:(cam.centerY??(H/2+shiftY-3))*ratio}
+ const c={...cam,w,h,textureScale:cam.m*1.9,m:cam.m*ratio,cx:(cam.centerX??(W/2))*ratio,cy:(cam.centerY??(H/2-3))*ratio}
  if(gpu&&!gpu.start(c)){muscleRenderer=null;gpu=null}
  if(!gpu&&(!paintSurface||paintSurface.width!==w||paintSurface.height!==h)){
   paintSurface=document.createElement('canvas');paintSurface.width=w;paintSurface.height=h
@@ -1645,7 +1640,7 @@ function sceneSurface(ctx,W,H,cam,dpr){
   anatomy(ctx,W,H,cam)
   return
  }
- const key=[W,H,dpr,resolution,cam.m,shiftX,shiftY,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
+ const key=[W,H,dpr,resolution,cam.m,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
   detailIndex,neckLevel,neckIndex,focused,orbitalView(),stemView(),
   study==='base'?[skullWhole,skullJaw,skullOrbits,boneView]:false,headContext,zReal(),nxMode,step,pickedGroup,only,
   alpha[0],alpha[1],eyeLayer(),alpha[3],alpha[4],alpha[5],geometryVersion].join('|')
@@ -1938,7 +1933,7 @@ function switchStudy(next,automatic=false){
  layersBtn.hidden=next==='base'
  if(next!=='base'||studyBefore!=='base')boneView=''
  study=next;$('viewport').dataset.study=study;focused=false;closeView=false
- canvas.setAttribute('aria-label','Вращаемая трёхмерная модель '+(next==='base'?'черепа':'черепных нервов')+'. Стрелки вращают, плюс и минус меняют масштаб. Двойное нажатие приближает выбранную точку.')
+ canvas.setAttribute('aria-label','Вращаемая трёхмерная модель '+(next==='base'?'черепа':'черепных нервов')+'. Стрелки вращают, плюс и минус меняют масштаб. Двойное нажатие меняет масштаб относительно центра.')
  if(next==='base')$('loadError').hidden=true
  
  if(next==='base'){
@@ -2770,14 +2765,14 @@ function nxExit(){
  if(nxOld){
   const q=nxOld
   sideChoice=q.side;label=q.label;only=q.only;alpha.splice(0,6,...q.a)
-  angle=q.angle;tilt=q.tilt;scale=q.scale;shiftX=q.x;shiftY=q.y
+  angle=q.angle;tilt=q.tilt;scale=q.scale
   cameraSlot='';zoomTarget=null;nxOld=null;syncViews()
  }
 }
 function nxChoose(i){
  stop();$('layerbox').hidden=true
  if(!i){nxExit();nerveDrawing=false;panel();loadAnatomy();request();return}
- if(!nxMode)nxOld={side:sideChoice,label,only,a:alpha.slice(),angle,tilt,scale,x:shiftX,y:shiftY}
+ if(!nxMode)nxOld={side:sideChoice,label,only,a:alpha.slice(),angle,tilt,scale}
  nxMode=i;nerveDrawing=false;pickedGroup=0;only=false;label=true
  const d=nxFields[selected],floor=i===1
  const gate=skullGateIndices(selected).find(k=>skullPathSteps[selected][k]===step)??nxGateDefault[selected]
@@ -3198,6 +3193,7 @@ function cpInit(){
  canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(max(-.25,min(.25,-e.deltaY*.002))))}
  const fingers=new Map()
  canvas.onpointerdown=e=>{
+  if(e.button!==0||e.shiftKey||fingers.size>=2)return
   canvas.setPointerCapture(e.pointerId)
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,m:0})
   if(fingers.size>1)for(const p of fingers.values())p.m=10
@@ -3207,8 +3203,8 @@ function cpInit(){
   const dx=e.clientX-p.x,dy=e.clientY-p.y
   if(fingers.size===1){
    if(p.m===0&&Math.hypot(dx,dy)<3)return
-   if(e.shiftKey){cp.panX+=dx;cp.panY+=dy}
-   else{cp.yaw+=dx*.009/sqrt(cp.zoom);cp.pitch=max(-1.56,min(1.56,cp.pitch-dy*.009/sqrt(cp.zoom)))}
+   if(e.shiftKey){p.m=10;p.x=e.clientX;p.y=e.clientY;return}
+   cp.yaw+=dx*.009/sqrt(cp.zoom);cp.pitch=max(-1.56,min(1.56,cp.pitch-dy*.009/sqrt(cp.zoom)))
   }else if(fingers.size===2){
    const q=[...fingers.values()].find(x=>x!==p)
    zoom(Math.hypot(q.x-e.clientX,q.y-e.clientY)/max(1,Math.hypot(q.x-p.x,q.y-p.y)))
@@ -3289,7 +3285,7 @@ function cpSet(n,k,i=0){
  if(!side)yaw=-pi-yaw
  const pitch=[-.1,-1.47,-.37,-.47,-.06,-.27,.02,-.88,.08,.03,.08,.04][n]
  const span=loop?218:max(n===0?39:n===1?121:n===7?47:65,...line.map(v=>separation(v,pivot)*2.12))
- Object.assign(cp,{r,n,k,i,yaw,pitch,zoom:1,span,loop,pivot,panX:0,panY:0,line,stops,ids,marks:[]})
+ Object.assign(cp,{r,n,k,i,yaw,pitch,zoom:1,span,loop,pivot,line,stops,ids,marks:[]})
  $('cpPair').value=n
  $('cpSelect').replaceChildren(...cPaths[n].map((p,j)=>new Option(p.title,j)))
  $('cpSelect').value=k;$('cpTitle').textContent=r.title
@@ -3321,7 +3317,6 @@ function cpStep(i){
  if(follow)active.focus({preventScroll:true})
  if(getComputedStyle(i?host.children[0]:host.children[1]).display==='none')host.scrollTop=0
  else if(active.offsetTop<host.scrollTop||active.offsetTop+active.offsetHeight>host.scrollTop+host.clientHeight)host.scrollTop=max(0,active.offsetTop-4)
- if(cp.zoom>1.1){cp.panX=0;cp.panY=0}
  cpLimits();cpHistory();cpQueue()
 }
 function cpQueue(){if(cp&&$('cpDialog').open&&!cpFrame)cpFrame=requestAnimationFrame(cpDraw)}
@@ -3336,8 +3331,7 @@ function cpDraw(){
  ctx.setTransform(c.width/W,0,0,c.height/H,0,0);ctx.clearRect(0,0,W,H)
  const ca=cos(cp.yaw),sa=sin(cp.yaw),ct=cos(cp.pitch),st=sin(cp.pitch),margin=H<280?22:62
  const m=cp.zoom*max(.4,min((W-(W<490?62:100))/(cp.loop?113:cp.span),(H-margin-24)/cp.span))
- const f=min(1,max(0,(cp.zoom-1)/1.15)),pivot=cp.pivot.map((x,j)=>x+(cp.stops[cp.i][j]-x)*f)
- const cx=W*.48+cp.panX,cy=H*.52+cp.panY
+ const pivot=cp.pivot,cx=W/2,cy=H/2
  function project([x,y,z]){
   x-=pivot[0];y-=pivot[1];z-=pivot[2]
   const a=x*ca+z*sa,b=z*ca-x*sa,v=y*ct-b*st,depth=b*ct+y*st,k=m*690/(690-depth)
@@ -3758,7 +3752,7 @@ function toggleLanguage(){
  $('details').scrollTop=scroll;request()
 }
 
-// Store offsets in model units so that the same point stays centred after a resize.
+// Keep orientation and scale from older five-value poses, discarding both pan offsets.
 const storedViews=readSetting('cameras',{})
 const changedViews=new Set()
 let cameraSlot='',saveTimer
@@ -3775,22 +3769,21 @@ function sceneCameraKey(){
  if(study==='base')return skullWhole?'skull/whole':['skull/base',selected,detailIndex].join('/')
  return [study,selected,detailIndex,neckLevel,neckLevel?neckIndex:0,+closeView].join('/')
 }
-function cameraForScene(fit){
+function cameraForScene(){
  if(nxOn())return
  if(exam||clinicalModelOpen)return
  const key=sceneCameraKey()
  if(key!==cameraSlot){
   cameraSlot=key
   const pose=storedViews[key]
-  if(Array.isArray(pose)&&pose.length===5&&pose.every(Number.isFinite)&&pose[2]>=.54&&pose[2]<=6){
+  if(Array.isArray(pose)&&(pose.length===3||pose.length===5)&&pose.slice(0,3).every(Number.isFinite)&&pose[2]>=.54&&pose[2]<=6){
    ;[angle,tilt,scale]=pose
-   shiftX=pose[3]*fit;shiftY=pose[4]*fit
    zoomTarget=null
    syncViews()
   }
  }
- const pose=[angle,tilt,scale,shiftX/fit,shiftY/fit]
- if(pose.every((v,i)=>storedViews[key]?.[i]===v))return
+ const pose=[angle,tilt,scale]
+ if(storedViews[key]?.length===3&&pose.every((v,i)=>storedViews[key]?.[i]===v))return
  storedViews[key]=pose;changedViews.add(key)
  clearTimeout(saveTimer);saveTimer=setTimeout(saveViews,320)
 }
@@ -3811,22 +3804,15 @@ function updateCameraControls(){
  const value=Math.round(scale*100)+'%'
  if($('magnification').textContent!==value)$('magnification').textContent=value
 }
-function zoomPoint(x,y){
- if(!lastFit)return
- const next=scale>=5.99?1:min(6,scale*2)
- const k=next/scale
- const target=next===1?[1,0,0]:[next,(shiftX-x)*k,(shiftY-y)*k]
- if(reduceMotion.matches){
-  ;[scale,shiftX,shiftY]=target;zoomTarget=null
- }else{zoomTime=performance.now()-12;zoomTarget=target}
- request()
+function zoomCenter(){
+ if(lastW)zoomToScale(scale>=5.99?1:scale*2)
 }
 let lastTouch
 function doubleTap(e,r){
  const x=e.clientX-r.left,y=e.clientY-r.top,t=e.timeStamp
  if(lastTouch&&t-lastTouch.t<360&&Math.hypot(lastTouch.x-x,lastTouch.y-y)<24){
   lastTouch=null
-  zoomPoint(x-r.width/2,y-r.height/2+3)
+  zoomCenter()
   return true
  }
  lastTouch={x,y,t}
@@ -4638,12 +4624,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.0.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1500'
+const releaseVersion='15.0.1'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1501'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1500'
+const portableTemplateRevision='nx1501'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4824,7 +4810,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1500'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1501'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -5060,7 +5046,7 @@ function stopClinicalModel(){
  clinicalModelOpen=false;
 }
 function explainOnModel(task,resume){
- const before=locationState(), pose=[angle,tilt,scale,shiftX,shiftY];
+ const before=locationState(), pose=[angle,tilt,scale];
  $('modal').close();
  clinicalModelOpen=true;
  document.body.classList.add('case-review');
@@ -5076,7 +5062,7 @@ function explainOnModel(task,resume){
    pauseAtlasMemory++;
    restoreLocation(before);
    if(before.mode===0){
-    ;[angle,tilt,scale,shiftX,shiftY]=pose;
+    ;[angle,tilt,scale]=pose;
     syncViews();
    }
   }finally{
@@ -5665,7 +5651,7 @@ for(const target of [$('details'),$('paper')]){
 
 ;
 /* --- app.js --- */
-let shiftX=0,shiftY=0,selected=0,step=0,mode=0,angle=-.41,tilt=.045,scale=1,only=false,layer=0,label=true,stageTimer,queued=false,points=[]
+let selected=0,step=0,mode=0,angle=-.41,tilt=.045,scale=1,only=false,layer=0,label=true,stageTimer,queued=false,points=[]
 const questionProgress=localRecords('questions','cnProgress',legacyObjectEntries,(key,value)=>{
  const m=/^(\d{1,2})-(\d{1,3})$/.exec(key)
  return value===true&&m&&book[+m[1]]?.quiz[+m[2]]?true:null
@@ -5699,7 +5685,7 @@ const pics=book.map(c=>c.body.flatMap((im,i)=>{
  return [{im,title,heading,detail:details.join('. '),leg,idx:i}]
 }))
 const byImg=Object.fromEntries(pics.flat().map(p=>[p.im,p]))
-let lastFit=0,lastW=0,lastH=0
+let lastW=0,lastH=0
 function request(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function draw(time=performance.now()){
  if(cp)cpQueue()
@@ -5730,10 +5716,9 @@ function drawModel(time){
  if(zoomTarget){
   if(lastW!==W||lastH!==H)zoomTarget=null
   else{
-   const next=zoomStep([scale,shiftX,shiftY],zoomTarget,time-zoomTime)
-   ;[scale,shiftX,shiftY]=next
+   scale=zoomStep(scale,zoomTarget,time-zoomTime)
    zoomTime=time
-   if(next===zoomTarget)zoomTarget=null
+   if(scale===zoomTarget)zoomTarget=null
    else request()
    
   }
@@ -5753,19 +5738,16 @@ function drawModel(time){
  }
  const extended=study==='muscle'&&[12,13].includes(detailIndex)
  const fit=cameraFit(W,H,study,orb,stem,extended,neckLevel)
- if(lastFit&&(lastW!==W||lastH!==H)){
-  shiftX*=fit/lastFit;shiftY*=fit/lastFit
- }
- cameraForScene(fit)
+ cameraForScene()
  if(!zoomTarget&&!fingers.size)refreshGeometry()
  updateCameraControls();updateStar()
- lastFit=fit;lastW=W;lastH=H
+ lastW=W;lastH=H
  const nxOffset=study==='atlas'&&!exam&&nxTop(W,H)>90?(W<865?4:23):0
  const m=fit*scale,ca=cos(angle),sa=sin(angle),ct=cos(tilt),st=sin(tilt)
  function project([x,y,z]){
  x-=pivot[0];y-=pivot[1];z-=pivot[2]
  const a=x*ca+z*sa,b=z*ca-x*sa,v=y*ct-b*st,depth=b*ct+y*st,k=m*690/(690-depth)
- return [W/2+a*k+shiftX,H/2+v*k+shiftY-3+nxOffset,depth]
+ return [W/2+a*k,H/2+v*k-3+nxOffset,depth]
  }
  function path(l,clr,w){
  ctx.beginPath();for(let i=0;i<l.length;i++){let p=project(l[i]);if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])}
@@ -5774,12 +5756,12 @@ function drawModel(time){
  ctx.lineJoin=ctx.lineCap='round'
  if(!soloBone()&&scale<1.32&&!orb&&!stem&&(study!=='base'||skullWhole)){
   const y=H*.88,rx=min(W*.33,H*.24)
-  ctx.save();ctx.globalAlpha=min(1,(1.32-scale)/.32);ctx.translate(W/2+shiftX,y+shiftY);ctx.scale(rx,rx*.089)
+  ctx.save();ctx.globalAlpha=min(1,(1.32-scale)/.32);ctx.translate(W/2,y);ctx.scale(rx,rx*.089)
   const shadow=ctx.createRadialGradient(0,0,0,0,0,1)
   shadow.addColorStop(0,'#09082030');shadow.addColorStop(1,'#09082000')
   ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- sceneSurface(ctx,W,H,{ca,sa,ct,st,m,pivot,centerY:H/2+shiftY-3+nxOffset},dpr)
+ sceneSurface(ctx,W,H,{ca,sa,ct,st,m,pivot,centerY:H/2-3+nxOffset},dpr)
  if(study==='base'){drawLab(project,path,W,H,dpr);return}
  if(neckView()&&neckLevel){drawNeck(project,W,H);return}
  const solidNerves=zReal()&&!!solids.zn0_0
@@ -5871,37 +5853,21 @@ function drawModel(time){
 }
 let zoomTarget=null,zoomTime=0
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
-function changeScale(k,x=0,y=0){
- if(k===1||fingers.size)return
- const from=zoomTarget||[scale,shiftX,shiftY]
- const target=zoomAround(...from,k,x,y)
- if(target[0]===from[0])return
- // Keep a useful part of the model on screen when zooming back out at an edge.
- if(k<1){
-  const limit=max(.35,target[0]*.52)
-  for(const [i,size] of [[1,canvas.clientWidth],[2,canvas.clientHeight]]){
-   const bound=size*limit
-   target[i]=max(-bound,min(bound,target[i]))
-  }
- }
+function changeScale(k){
+ if(k!==1&&!fingers.size)zoomToScale((zoomTarget??scale)*k)
+}
+function zoomToScale(value){
+ const target=clampZoom(value)
+ if(target===(zoomTarget??scale))return
  if(!zoomTarget)zoomTime=performance.now()-12
  zoomTarget=target
- if(reduceMotion.matches){
-  ;[scale,shiftX,shiftY]=target
-  zoomTarget=null
- }
- 
+ if(reduceMotion.matches){scale=target;zoomTarget=null}
  $('viewport').toggleAttribute('data-engaged',true)
- request()
-}
-function pinchScale(k,x,y,dx,dy){
- $('viewport').toggleAttribute('data-engaged',true)
- ;[scale,shiftX,shiftY]=zoomAround(scale,shiftX,shiftY,k,x,y,dx,dy)
  request()
 }
 function view(a=-.41,b=.045){
  zoomTarget=null
- angle=a;tilt=b;scale=1;shiftX=shiftY=0;request()
+ angle=a;tilt=b;scale=1;request()
  viewBtns.forEach(([btn],i)=>{
  const title=study==='base'?skullViewNames()[i]:['Ракурс','Спереди','Сбоку','Сзади'][i]
  btn.textContent=title;btn.title=title;btn.setAttribute('aria-label',title)
@@ -5925,11 +5891,11 @@ function clearActiveView(){
 const fingers=new Map()
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
- if(fingers.size>=2||e.button===1)return
+ if(fingers.size>=2||e.button!==0||e.shiftKey)return
  $('viewport').toggleAttribute('data-engaged',true)
  zoomTarget=null
  canvas.setPointerCapture(e.pointerId)
- fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,move:e.button===2?10:0})
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,move:0})
  if(fingers.size===2){lastTouch=null;for(const p of fingers.values())p.move=10}
 }
 let orbitTimer
@@ -5946,15 +5912,15 @@ canvas.onpointermove=e=>{
  }
  const dx=e.clientX-p.x,dy=e.clientY-p.y
  if(fingers.size===2){
-  const [x,y,d]=pinchState(fingers),r=canvas.getBoundingClientRect()
+  const d=pinchDistance(fingers)
   p.x=e.clientX;p.y=e.clientY
-  const [u,v,next]=pinchState(fingers)
-  pinchScale(next/d,x-r.left-r.width/2,y-r.top-r.height/2+3,u-x,v-y)
+  const next=clampZoom(scale*pinchDistance(fingers)/d)
+  if(next!==scale){scale=next;request()}
   return
  }
  if(p.move===0&&Math.hypot(dx,dy)<3)return
  p.x=e.clientX;p.y=e.clientY;p.move+=abs(dx)+abs(dy)
- if(e.shiftKey||e.buttons===2){shiftX+=dx;shiftY+=dy;request();return}
+ if(e.shiftKey||e.buttons===2){p.move=10;return}
  const speed=(e.pointerType==='touch'?Math.min(.011,3.8/canvas.clientWidth):.009)/sqrt(max(1,scale))
  angle+=dx*speed;tilt=max(-1.55,min(1.55,tilt-dy*speed));clearActiveView();request()
 }
@@ -5993,7 +5959,7 @@ canvas.onpointerup=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(fingers.delete(e.pointerId))request()}
 canvas.onwheel=e=>{
  e.preventDefault()
- changeScale(wheelFactor(e.deltaY,e.deltaMode,canvas.clientHeight,e.ctrlKey),e.offsetX-canvas.clientWidth/2,e.offsetY-canvas.clientHeight/2+3)
+ changeScale(wheelFactor(e.deltaY,e.deltaMode,canvas.clientHeight,e.ctrlKey))
 }
 canvas.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.startsWith('Arrow')){clearActiveView();e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt=max(-1.55,min(1.55,tilt+((e.key==='ArrowUp')-(e.key==='ArrowDown'))*.15));request()}if(['+','='].includes(e.key))changeScale(1.2);if(e.key==='-')changeScale(1/1.2);if(e.key==='0')labView()}
 let focusBtn=button($('layers'),'Изолировать',()=>{only=!only;if(!only&&!alpha[3])alpha[3]=1;syncLayerControls();request()},'focus','btn','Показать только выбранную пару')
@@ -6170,8 +6136,8 @@ function go(m,n=exam?.before.n??selected,focus=null,initialView=null){
 function help(){
  modal('О приложении').innerHTML=`<p><b>Nervi XII</b> связывает 12 глав пособия «Черепные нервы человека» с интерактивной 3D-моделью.</p>
  <p>В «Нервах» кнопка «3D» переключает объёмное изображение и схему. На схеме видны дополнительные ветви и учебные пути волокон. В режиме «Череп» нажмите «Кости», чтобы выделить группу или посмотреть её отдельно. В «Слоях» можно показать дополнительные мышцы головы.</p>
- <p>На схеме золотистый цвет обозначает общий участок или нерв без выделенных ветвей. Отдельные ветви и части различаются по цвету. Цветные метки рядом с названиями повторяют цвета на модели. Остальные пары показаны приглушёнными голубыми линиями. Перетаскивайте модель одним пальцем и меняйте масштаб двумя. Для сдвига увеличенной модели используйте два пальца или Shift и мышь. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
- <p>Дважды нажмите на нужное место, чтобы приблизить его. Выбирайте пару над атласом. На телефоне переключайтесь между «Моделью» и «Разбором». На компьютере панель разбора можно свернуть. На телефоне язык названий, тема и избранное доступны в меню «Инструменты». На компьютере RU / LAT переключает названия. Через звезду можно сохранить ориентир и открыть избранное. В разделе «Экзамен» можно узнать нерв на 3D-модели, определить структуру на рисунке, пройти тест по паре или разобрать клиническую задачу.</p>
+ <p>На схеме золотистый цвет обозначает общий участок или нерв без выделенных ветвей. Отдельные ветви и части различаются по цвету. Цветные метки рядом с названиями повторяют цвета на модели. Остальные пары показаны приглушёнными голубыми линиями. Вращайте модель одним пальцем или левой кнопкой мыши. Меняйте масштаб двумя пальцами или колёсиком. Центр вращения остаётся на месте. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
+ <p>Дважды нажмите на модель, чтобы увеличить масштаб. При максимальном приближении двойное нажатие вернёт исходный масштаб. Выбирайте пару над атласом. На телефоне переключайтесь между «Моделью» и «Разбором». На компьютере панель разбора можно свернуть. На телефоне язык названий, тема и избранное доступны в меню «Инструменты». На компьютере RU / LAT переключает названия. Через звезду можно сохранить ориентир и открыть избранное. В разделе «Экзамен» можно узнать нерв на 3D-модели, определить структуру на рисунке, пройти тест по паре или разобрать клиническую задачу.</p>
  <p>В меню «Слои» регулируйте прозрачность, включайте одну или обе стороны. «Изолировать» скрывает остальные пары. Для возврата к обычному виду снова нажмите соответствующую кнопку.</p>
  <p>В разделе «Вопросы» можно открыть ответ под каждым вопросом. Отметки хранятся в этом браузере, если разрешено локальное хранение.</p>
  <p><b>Анатомические ориентиры</b></p>
@@ -6557,7 +6523,7 @@ function labOpen(index=0,nu=null){
   queue()
  }
  const fingers=new Map()
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])}
+ c.onpointerdown=e=>{if(e.button!==0||e.shiftKey||fingers.size>=2)return;c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])}
  c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>fingers.delete(e.pointerId)
  const scaleBy=f=>{zoom=min(6,max(.5,zoom*f));queue()}
  c.onpointermove=e=>{
