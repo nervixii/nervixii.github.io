@@ -578,8 +578,21 @@ function labelBox(W,H,x,y,width){
  const top=Math.max(nxTop(W,H),Math.min(bottom,y>H*.51?y-H*.32:y+H*.27))
  const right=W>490&&!horizontal&&Math.abs(top+16-H*.5)<114?76:edge
  const w=Math.min(W-edge-right,width)
- const onLeft=x>=W*.5
- return [onLeft?edge:W-right-w,top,w]
+ // Avoid other landmarks and minimise leader length outside the central field.
+ let box,score=Infinity
+ for(const X of [edge,W-right-w])for(const offset of [0,-54,54,-109,109,top-y]){
+  const Y=max(min(nxTop(W,H),bottom),min(bottom,y+offset-16))
+  const distance=(a,b)=>Math.hypot(a-max(X,min(a,X+w)),b-max(Y,min(b,Y+33)))
+  const d=distance(x,y),cx=X+w/2,cy=Y+16,dx=cx-x,dy=cy-y
+  let cost=d+(d<24?1000:0)+max(0,W*.24-abs(cx-W*.5))*.66
+  for(const [a,b] of points){
+   if(distance(a,b)<14)cost+=450
+   const u=((a-x)*dx+(b-y)*dy)/(dx*dx+dy*dy+1)
+   if(u>.02&&u<1&&Math.hypot(a-x-dx*u,b-y-dy*u)<9)cost+=180
+  }
+  if(cost<score){score=cost;box=[X,Y,w]}
+ }
+ return box
 }
 
 // Normalize line, page and pixel deltas. Trackpad pinch arrives as Ctrl+wheel.
@@ -672,11 +685,11 @@ function createMuscleRenderer(){
    float bounce=max(0.,dot(n,vec3(.82,.28,.32)));
    float spec=pow(max(0.,dot(n,vec3(-.28,-.35,.893))),16.);
    float tint=.011*sin(pos.x*.49+pos.z*.26)*sin(pos.y*.88-pos.x*.14)+.008*sin(dot(pos,vec3(2.7,1.72,2.87)));
-   light=min(1.116,(.31+.54*key+.20*bounce+.037*spec+.089*rim*rim+.00052*p.z+tint)*(1.-occlusion*.72)+.055);
+   light=min(1.116,(.34+.51*key+.19*bounce+.048*spec+.109*rim*rim+.00052*p.z+tint)*(1.-occlusion*.72)+.055);
   }else{
    float sun=max(0.,dot(n,vec3(-.4,-.55,.65)));
    float gloss=pow(max(0.,dot(n,vec3(-.26,-.33,.908))),16.);
-   light=min(1.18,.39+.46*sun+.13*max(0.,n.z)+.18*rim*rim+.11*max(0.,.84*n.x+.45*n.y)+.00085*p.z+.13*gloss+.06*highlight);
+   light=min(1.18,.39+.46*sun+.13*max(0.,n.z)+.18*rim*rim+.11*max(0.,.84*n.x+.45*n.y)+.00085*p.z+(kind==2?.09:.18)*gloss+.06*highlight);
   }
   uv=kind==2?fibre:point.yz/128.+vec2(8.,-32.);
  }`,`
@@ -1114,7 +1127,7 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
  const glossMap=eye?(tissue.gloss??=new Float32Array(v.length/6)):null
  const eyeMap=eye?ocularTexture():null,teeth=/Teeth/.test(name)
  const grain=tissue.muscle?(tissue.fibres??=fascicles(name,v)):null
- const contrast=.028*min(1,(cam.textureScale??m)/4)
+ const contrast=.038*min(1,(cam.textureScale??m)/4)
  const partial=cam.cut?0.57:1
  for(let j=0,k=0;j<v.length;j+=6,k+=4){
   const x=v[j]/128-px,y=v[j+1]/128-py,z=v[j+2]*side/128-pz
@@ -1155,17 +1168,17 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
    let spec=max(0,-.28*u-.35*b+.893*c)
    spec*=spec;spec*=spec;spec*=spec
    const tint=.011*sin(x*.49+z*.26)*sin(y*.88-x*.14)+.008*sin(x*2.7+y*1.72+z*2.87)
-   p[k+3]=min(1.116,(.27+.58*key+.18*bounce+.065*spec*spec+.105*rim*rim+.00069*d+tint)*vis+.055)
+   p[k+3]=min(1.116,(.31+.54*key+.18*bounce+.058*spec*spec+.115*rim*rim+.00069*d+tint)*vis+.055)
    continue
   }
   const sun=-.4*u-.55*b+.65*c,rim=1-max(0,min(1,c))
   let gloss=max(0,-.26*u-.33*b+.908*c)
   gloss*=gloss;gloss*=gloss;gloss*=gloss
-  p[k+3]=min(1.18,.39+.46*max(0,sun)+.13*max(0,c)+.18*rim*rim+.11*max(0,.84*u+.45*b)+.00085*d+.13*gloss*gloss+(active?.06:0))
+  p[k+3]=min(1.18,.39+.46*max(0,sun)+.13*max(0,c)+.18*rim*rim+.11*max(0,.84*u+.45*b)+.00085*d+(grain?.09:.18)*gloss*gloss+(active?.06:0))
  }
  const [red,green,blue]=rgb
  const cut=cam.cut,rows=cut?Array.from({length:h},()=>[]):null
- function distance(i){return (v[f[i]*6+cut.axis]/128-cut.value)*cut.sign/(690-p[4*f[i]+2])}
+ function distance(i){return (v[f[i]*6+cut.axis]*(cut.axis===2?side:1)/128-cut.value)*cut.sign/(690-p[4*f[i]+2])}
  function intersection(a,b,u,v){
   const k=u/(u-v)
   return [p[a]+(p[b]-p[a])*k,p[a+1]+(p[b+1]-p[a+1])*k,(1-k)/(690-p[a+2])+k/(690-p[b+2])]
@@ -1177,6 +1190,15 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
   if((db<0)!==(dc<0))pts.push(intersection(b,c,db,dc))
   if((dc<0)!==(da<0))pts.push(intersection(c,a,dc,da))
   let [l,r]=pts
+  if(cam.section){
+   let first=true
+   for(const [i,j] of [[a,b],[b,c],[c,a]]){
+    const value=i=>v[i/4*6+cut.axis]*(cut.axis===2?side:1)/128-cut.value
+    const u=value(i),q=value(j)
+    if((u<0)===(q<0))continue
+    cam.section(i/4,j/4,u/(u-q),v,side,first);first=false
+   }
+  }
   if(l[1]>r[1])[l,r]=[r,l]
   for(let y=max(0,Math.ceil(l[1]));y<min(h,r[1]);y++){
    const k=(y-l[1])/(r[1]-l[1])
@@ -1297,8 +1319,8 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
     // the teeth, bone and section still share the same depth and openings.
     const light=min(1,.83+.14*max(0,1-edge/.85)+d*.00042)
     const off=t*4
-    pixel[off]=240*light;pixel[off+1]=226*light
-    pixel[off+2]=205*light;pixel[off+3]=255
+    pixel[off]=(cam.lab?red:240)*light;pixel[off+1]=(cam.lab?green:226)*light
+    pixel[off+2]=(cam.lab?blue:205)*light;pixel[off+3]=255
    }
   }
  })
@@ -1356,7 +1378,7 @@ function anatomy(ctx,W,H,cam){
      }
      o=min(.69,o)
     }
-    if(specimen)o*=.86
+    o=min(.48,o*(specimen?.72:.82))
     let off=j*4
     pixel[off]*=1-o;pixel[off+1]*=1-o;pixel[off+2]*=1-o*.89
    }
@@ -1384,7 +1406,7 @@ function anatomy(ctx,W,H,cam){
   c.pick=pickBuffer?.length===w*h?pickBuffer.fill(0):(pickBuffer=new Uint8Array(w*h))
   muscleHitMap=(x,y)=>(c.pick[Math.floor(y*ratio)*w+Math.floor(x*ratio)]||0)-1
  }
- const ivory=[244,228,203],enamel=[251,244,227]
+ const ivory=[244,227,207],enamel=[251,244,227]
  if(specimen){
   const suffix=!wholeSkullComplete()&&wholeSkullParts.every(key=>solids[key+'Lite'])?'Lite':'';
   if(boneView==='map'&&solids.Lfront){
@@ -1421,7 +1443,8 @@ function anatomy(ctx,W,H,cam){
   });
   return;
  }
- const bone=alpha[4]
+ const fade=study==='atlas'&&!cam.course&&!exam&&!stageTimer&&(pickedGroup||stepGroup(step))
+ const bone=alpha[4]*(fade?.48:1)
  const skull=()=>{
   if(neckView()&&neckLevel===3)shape('occiput',ivory)
   else if(solids.consensus){
@@ -1580,13 +1603,13 @@ function anatomy(ctx,W,H,cam){
   boneShadow.set(depthBuf)
   bonePlane={data:boneShadow,w,h,ratio,bone}
  }
- group(alpha[0],support)
- if(solids.brain)group(alpha[1],neural)
+ group(alpha[0]*(fade?.4:1),support)
+ if(solids.brain)group(alpha[1]*(fade?.4:1),neural)
  if(!zReal()&&solids.ganglion&&!stem&&(selected===4||study==='atlas'))group(selected===4?.94:.24,()=>{
   for(let side of sides)shape('ganglion',selected===4?[255,193,80]:[117,194,225],side)
  })
  group(eyes,globe)
- group(alpha[5],muscleParts)
+ group(alpha[5]*(fade?.37:1),muscleParts)
  if(zReal()&&solids.zn0_0){
   // Read the selected pair through bone, like the educational paths. Both sides share a depth buffer.
   const paths=selected===4?[4,12,13,14]:[selected],active=selected===4?(pickedGroup||stepGroup(step)):0
@@ -1604,10 +1627,11 @@ function anatomy(ctx,W,H,cam){
    for(let id=0;id<15;id++)if(!paths.includes(id))paintNerve(id,[65,160,184])
   })
   ctx.save()
-  ctx.shadowColor='#311829dc';ctx.shadowBlur=min(4,2.4*screenRatio(W,H));ctx.shadowOffsetY=.95
+  if(active)group(.155,()=>paths.forEach((id,j)=>{if(j&&active!==j)paintNerve(id,[113,102,128])}))
+  ctx.shadowColor='#43233399';ctx.shadowBlur=min(6,2.7*screenRatio(W,H));ctx.shadowOffsetY=1.35
   group(1,()=>paths.forEach((id,j)=>{
    const tint=[[255,193,51],[47,192,255],[255,96,79],[149,231,72]][j]
-   paintNerve(id,active&&j&&active!==j?tint.map((c,k)=>c*.33+[92,87,104][k]):tint)
+   if(!active||!j||active===j)paintNerve(id,tint)
   }))
   ctx.restore()
  }
@@ -3122,6 +3146,9 @@ function cpInit(){
   <div id="cpSides"><button>Слева</button><button>Справа</button></div>
   <div id="cpZoom"><button title="Приблизить" aria-label="Приблизить">+</button><button title="Отдалить" aria-label="Отдалить">−</button><button title="Исходный ракурс" aria-label="Исходный ракурс">↺</button></div>
   <div id="cpKey">Учебная схема · 3D</div>
+  <canvas id="flowPlane" aria-hidden="true"></canvas>
+  <div id="flowTools"><button id="pulse">Импульс</button><button id="injury">Поражение</button></div>
+  <div id="flowInfo" role="status" hidden></div>
  </div>
  <div id="cpList">
   <div id="cpChoose"><label for="cpSelect">Путь</label><div id="cpPick"><span id="cpTitle"></span><select id="cpSelect"></select></div><i id="cpLatin"></i></div>
@@ -3130,7 +3157,7 @@ function cpInit(){
  </div>`
  document.body.append(dialog)
  const opener=button($('layers'),'Ход ветвей',()=>cpOpen(selected),'','btn','Ход ветвей')
- opener.id='cpOpen';opener.innerHTML='<span>Ход ветвей</span><b>Пути</b>';opener.hidden=true;opener.title='Ход ветвей'
+ opener.id='cpOpen';opener.innerHTML='<span>Ход ветвей</span><b>Этапы</b>';opener.hidden=true;opener.title='Ход ветвей'
  focusBtn.classList.add('cpFocus');focusBtn.setAttribute('aria-label','Изолировать нерв или показать все пары')
  $('cpPair').replaceChildren(...book.map((b,i)=>new Option(roman[i]+' · '+b.name,i)))
  $('cpPair').onchange=e=>cpSet(+e.target.value,0)
@@ -3141,7 +3168,7 @@ function cpInit(){
  dialog.onclose=()=>{
   if(dialog.open)return
   const unwind=cp?.tracked&&history.state?.walkthrough===cpVisit
-  cp=null;cancelAnimationFrame(cpFrame);cpFrame=0;$('cpScene').width=1
+  flowEnd();cp=null;cancelAnimationFrame(cpFrame);cpFrame=0;$('cpScene').width=1
   fingers.clear()
   if(unwind)history.back()
   request()
@@ -3149,7 +3176,7 @@ function cpInit(){
  window.addEventListener('popstate',cpNavigation)
  dialog.addEventListener('keydown',e=>{
   e.stopPropagation()
-  if(e.target.closest('select,canvas')||e.ctrlKey||e.altKey||e.metaKey||!cp)return
+  if(dialog.classList.contains('labTesting')||e.target.closest('select,canvas')||e.ctrlKey||e.altKey||e.metaKey||!cp)return
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
    e.preventDefault()
    const to=cp.i+(e.key==='ArrowRight'?1:-1)
@@ -3191,7 +3218,7 @@ function cpInit(){
  canvas.onlostpointercapture=canvas.onpointercancel=e=>fingers.delete(e.pointerId)
  canvas.onpointerup=e=>{
   const p=fingers.get(e.pointerId);fingers.delete(e.pointerId)
-  if(!p||!cp||p.m>6)return
+  if(!p||!cp||p.m>6||dialog.classList.contains('labTesting'))return
   const r=canvas.getBoundingClientRect()
   const ds=cp.marks.map(([x,y])=>Math.hypot(e.clientX-r.left-x,e.clientY-r.top-y))
   if(min(...ds)<=21)cpStep(ds.indexOf(min(...ds)))
@@ -3251,7 +3278,7 @@ function cpLine(path,side){
  return {line,stops,ids}
 }
 function cpSet(n,k,i=0){
- const r=cPaths[n][k],side=cp.side
+ flowEnd();const r=cPaths[n][k],side=cp.side
  const {line,stops,ids}=cpLine(r.path,side)
  const mm=[0,1,2].map(j=>{const a=line.map(v=>v[j]);return [min(...a),max(...a)]})
  const loop=n===9&&k===6
@@ -3276,6 +3303,7 @@ function cpStep(i){
  if(i<0)return
  if(i>=p.length)i=0
  cp.i=i
+ if(cp.flow==='lesion')flowMessage()
  const host=$('cpStops')
  const follow=host.contains(document.activeElement)
  host.replaceChildren()
@@ -3330,7 +3358,7 @@ function cpDraw(){
   ctx.shadowBlur=3;ctx.shadowColor='#21203b66';ctx.shadowOffsetY=1
   fibres.finish()
   ctx.restore()
-  cp.marks=cp.stops.map(project)
+  cp.marks=cp.stops.map(project);cp.project=project;flowPaint()
   ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
   const order=cp.marks.map((_,j)=>j).filter(j=>j!==i).concat(i)
   for(const j of order){
@@ -4255,7 +4283,7 @@ const clinicalVariants = [
  ['vii-efferent',6,'При касании любой роговицы левый глаз моргает, а правый остаётся открытым. Касание с обеих сторон ощущается. Какая пара обеспечивает нарушенное двигательное звено справа?','За смыкание век отвечает круговая мышца глаза, которую иннервирует VII пара. Моргание слева с обеих сторон подтверждает, что чувствительный сигнал проводится от обеих роговиц.',3,'роговичный рефлекс|корнеальный рефлекс|круговая мышца глаза|смыкание век|моргание','Роговичный рефлекс: двигательное звено'],
  ['viii-parts',7,'Во внутреннем слуховом проходе рядом с лицевым нервом отмечен нерв с двумя частями: одна передаёт сигналы улитки, другая — вестибулярного аппарата. Какая это пара?','Улитковая и преддверная части образуют VIII пару, которая проводит сигналы слуха и равновесия.',2,'внутренний слуховой проход|улитка|преддверие|слух|равновесие','Две части нерва во внутреннем слуховом проходе'],
  ['ix-afferent',8,'В условной схеме глоточного рефлекса сохранён двигательный ответ при стимуляции слева, но потеряно чувствительное звено от правой задней стенки глотки. Какая пара относится к этому звену?','В классической схеме афферентное звено глоточного рефлекса обеспечивает IX пара, эфферентное — X. Изолированное отсутствие рефлекса само по себе не доказывает поражение нерва.',2,'глоточный рефлекс|рвотный рефлекс|чувствительность глотки','Глоточный рефлекс: чувствительное звено',3],
- ['x-laryngeal',9,'После операции на щитовидной железе возникла осиплость. На учебной схеме отмечено повреждение возвратного гортанного нерва. Ветвью какой пары он является?','Возвратный гортанный нерв отходит от X пары и иннервирует почти все внутренние мышцы гортани. Исключение — перстнещитовидная мышца.',2,'осиплость|возвратный гортанный нерв|голосовая складка|дисфония','Осиплость после операции',0,'На модели показан шейный отдел X пары. Возвратная ветвь отдельно не выделена.'],
+ ['x-laryngeal',9,'После операции на щитовидной железе возникла осиплость. На учебной схеме отмечено повреждение возвратного гортанного нерва. Ветвью какой пары он является?','Возвратный гортанный нерв отходит от X пары и иннервирует почти все внутренние мышцы гортани. Исключение — перстнещитовидная мышца.',2,'осиплость|возвратный гортанный нерв|голосовая складка|дисфония','Осиплость после операции',0,'На обзорной модели показан шейный отдел X пары. Для отдельного разбора найдите «Возвратный гортанный нерв» через поиск и откройте ход ветви.'],
  ['xi-posterior',10,'В учебном примере повреждён нерв, проходящий через задний треугольник шеи к трапециевидной мышце. Стало трудно пожимать плечом против сопротивления. Какая пара участвует в этом движении?','Двигательные волокна XI пары направляются к грудино-ключично-сосцевидной и трапециевидной мышцам. Повреждение дистальнее ветви к первой может преимущественно ослабить трапециевидную.',3,'трапециевидная мышца|задний треугольник шеи|подъем плеча|пожать плечом','Слабость трапециевидной мышцы',1],
  ['xii-canal',11,'На учебном срезе основания черепа около затылочного мыщелка отмечен канал, по которому к мышцам языка выходят двигательные волокна. Какая пара проходит через этот канал?','XII пара выходит через канал подъязычного нерва и иннервирует собственные и большинство наружных мышц языка. Нёбно-язычную мышцу иннервирует X пара.',1,'затылочный мыщелок|канал подъязычного нерва|мышцы языка','Канал рядом с затылочным мыщелком']
 ];
@@ -4303,6 +4331,7 @@ function menuCard(el,title,subtitle,ico,fn){
 }
 function toolbox(){
  const el=modal('Инструменты')
+ if(!exam)menuCard(el,'Практикум','Срезы, ядра, зоны лица и поражения','cube',labMenu)
  if(phoneWorkspace.matches){
   const shortcuts=document.createElement('div')
   shortcuts.className='quickSettings';el.append(shortcuts)
@@ -4324,6 +4353,7 @@ function toolbox(){
 }
 function examsMenu(){
  const el=modal('Экзамен')
+ menuCard(el,'Ориентиры на 3D','Определите отмеченную точку на ветви нерва','cube',labQuiz)
  menuCard(el,'План подготовки','Статистика по 12 парам и повторение','book',showPlan)
  menuCard(el,'По 3D-модели','Узнайте 12 пар по их ходу','cube',()=>{$('modal').close();startExam()})
  menuCard(el,'По рисункам','Назовите отмеченную структуру в каждой из 12 глав','pic',()=>plateRound())
@@ -4498,7 +4528,7 @@ function traceButton(){
  if(!bar)return
  bar.replaceChildren()
  const state=stageTimer
- button(bar,state?(state.paused?'Далее':'Пауза'):'Ход нерва',()=>{
+ button(bar,state?(state.paused?'Далее':'Пауза'):'Обзор по точкам',()=>{
   if(!stageTimer){
    nxExit();
    revealWorkspaceModel();
@@ -4608,12 +4638,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='14.3.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1430'
+const releaseVersion='15.0.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1500'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1430'
+const portableTemplateRevision='nx1500'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4794,7 +4824,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1430'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1500'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -5210,6 +5240,14 @@ function searchIndex(){
   }
   for(const p of pics[n])add('figure',n,p.heading,p.detail||'',{p});
  }
+ for(const [g,[name,lat,,ns]] of gates.entries())for(const n of ns)
+  add('gate',n,name,lat,{gate:g,description:'На основании черепа · '+nerveName(n)})
+ for(const [n,list] of cPaths.entries())for(const [k,r] of list.entries()){
+  add('course',n,r.title,r.lat,{k,i:0,description:r.lat})
+  for(const [i,t] of r.path.entries())add('stop',n,t.name,'',{k,i,description:r.title+' · этап '+(i+1)})
+ }
+ for(const [i,r] of labNuclei.entries())add('nucleus',r[0][0],r[1],r[2],{i,description:r[2]})
+ for(const [i,r] of labRegions.entries())add('area',r.n,r.name,r.lat,{i,description:'Послойная модель и срезы'})
  for(const c of clinicalBank)add('case',c.n,c.title,c.aliases,{c});
  for(const c of trainingSituations)add('situation',c.n,c.title,c.prompt,{c});
  quickSearchData=items;
@@ -5222,7 +5260,7 @@ function quickSearch(q){
  const n=pairNumberSearch(q);
  if(n!==-1)return idx.filter(it=>it.n===n&&['model','step'].includes(it.kind));
  if(!normal)return idx.filter(it=>it.kind==='model');
- const weight={model:17,step:12,branch:12,case:10,situation:9,figure:1};
+ const weight={gate:15,course:13,stop:8,nucleus:12,area:14,model:17,step:12,branch:12,case:10,situation:9,figure:1};
  return idx.map(it=>{
   const best=Math.max(...it.keys.map(k=>{
    if(k===normal||k===query)return 120;
@@ -5255,13 +5293,16 @@ function atlasSearch(){
    }
   }
   const exact=pairNumberSearch(raw)!==-1||branchNumberSearch(raw)>0;
-  const labels={model:'Модель',step:'Ориентир',branch:'Ветвь',figure:'Иллюстрация'};
+  const labels={gate:'Череп',course:'Ход ветви',stop:'Точка пути',nucleus:'Ядра',area:'Область',model:'Модель',step:'Ориентир',branch:'Ветвь',figure:'Иллюстрация'};
   for(const it of matches){
    const {kind,n,s=0,g=0}=it;
    const title=kind==='model'?nerveName(n):kind==='step'?stepName(n,s):kind==='branch'?branchName(n,g):it.title;
    const tag=kind==='case'?'Клиническая задача':kind==='situation'?'Задача для самоконтроля':roman[n]+' · '+labels[kind];
    result(tag,title,it.description,()=>{
     if(kind==='case'||kind==='situation'){drill([it.c],()=>drill([it.c],kind==='case'?caseMenu:()=>selfStudyMenu('cases',it.n)));return;}
+    if(kind==='area'||kind==='nucleus'){labOpen(kind==='area'?it.i:4,kind==='nucleus'?it.i:null);return}
+    if(kind==='gate'){showSkullTarget({n,gate:it.gate,whole:false});return}
+    if(kind==='course'||kind==='stop'){cpOpen(n,it.k);cpStep(it.i);return}
     if(kind==='figure'){picture(it.p);return;}
     showAtlasTarget({n,s,g});
    },['case','situation'].includes(kind)?'resultCase':'');
@@ -5290,7 +5331,7 @@ function atlasSearch(){
    status.textContent=raw?'Результатов: '+out.children.length:'';
   }
  }
- input.oninput=update;update();
+ input.oninput=update;input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();out.firstElementChild?.click()}};update();
  if(!chapterTraining)ensureTraining().then(ok=>{if(ok&&input.isConnected&&$('modal').open)update()});
  input.focus();
 }
@@ -5479,17 +5520,18 @@ function syncWorkspaceAccess(){
  const guide=body.dataset.atlasPane==='guide'
  if(!compact)body.removeAttribute('data-pane-motion')
  // Move focus before disabling an outgoing subtree, including after rotation.
- if(compact&&$(guide?'viewport':'details').contains(document.activeElement))
+ if(compact&&!guide&&$('details').contains(document.activeElement))
   $(guide?'paneGuide':'paneModel').focus({preventScroll:true})
- $('viewport').inert=compact&&guide
+ $('viewport').inert=false
  $('details').inert=compact&&!guide
 }
 function setWorkspacePane(pane,fromSwitch=false){
  const selectedPane=pane==='guide'?'guide':'model'
  const body=document.body
- if(fromSwitch&&body.dataset.atlasPane===selectedPane)return
+ if(fromSwitch&&body.dataset.atlasPane===selectedPane){if(selectedPane==='guide'&&matchMedia('(max-width:780px) and (min-height:521px)').matches)body.classList.toggle('sheetFull');return}
  body.toggleAttribute('data-pane-motion',fromSwitch)
  body.dataset.atlasPane=selectedPane
+ body.classList.remove('sheetFull')
  for(const [id,value] of [['paneModel','model'],['paneGuide','guide']])
   $(id).setAttribute('aria-pressed',String(selectedPane===value))
  syncWorkspaceAccess()
@@ -5696,6 +5738,7 @@ function drawModel(time){
    
   }
  }
+ labFade(W,H)
  const dpr=screenRatio(W,H)
  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H)
@@ -5717,7 +5760,7 @@ function drawModel(time){
  if(!zoomTarget&&!fingers.size)refreshGeometry()
  updateCameraControls();updateStar()
  lastFit=fit;lastW=W;lastH=H
- const nxOffset=study==='atlas'&&!exam&&nxTop(W,H)>90?23:0
+ const nxOffset=study==='atlas'&&!exam&&nxTop(W,H)>90?(W<865?4:23):0
  const m=fit*scale,ca=cos(angle),sa=sin(angle),ct=cos(tilt),st=sin(tilt)
  function project([x,y,z]){
  x-=pivot[0];y-=pivot[1];z-=pivot[2]
@@ -5772,7 +5815,7 @@ function drawModel(time){
  const accent=!!focus&&focus===group
  // Symmetric views should give both sides equal contrast.
  const sideOpacity=near?1:1-.4*abs(ca*ct)
- const opacity=sideOpacity*(emphasis?1:.39)
+ const opacity=sideOpacity*(emphasis?1:.145)
  // A soft contact shadow separates similarly colored overlapping branches.
  ctx.globalAlpha=opacity
  path(l,'#1d102c42',min(10,w*1.15)+.85)
@@ -5822,7 +5865,7 @@ function drawModel(time){
  let text=pickedGroup?(nodeName(selected,pickedGroup)||branchName(selected,pickedGroup)):stepName(selected,step)
  ctx.font='600 '+(W<500?12:14)+'px Arial'
  const [px,py,width]=labelBox(W,H,x,y,ctx.measureText(text).width+26),left=px<W*.3
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left?px+width*.73:px+width*.27,py+16);ctx.lineTo(px+width/2,py+16);ctx.strokeStyle=tone;ctx.stroke()
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(max(px+9,min(px+width-9,x)),py+16);ctx.strokeStyle=tone;ctx.stroke()
  ctx.fillStyle='#292846fa';ctx.beginPath();ctx.roundRect(px,py,width,33,7);ctx.fill();ctx.strokeStyle=tone+'c9';ctx.stroke()
  ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.fillText(text,px+13,py+17,width-24)
 }
@@ -5999,6 +6042,9 @@ function panel(){
  const guide=document.createElement('button')
  guide.id='cpGuide';guide.innerHTML='Ход ветвей<span>Разобрать по этапам ›</span>';guide.onclick=()=>cpOpen(selected)
  $('branchLegend').before(guide)
+ const lab=button(a,'Практикум',labMenu,'cube','btn labEntry')
+ lab.innerHTML=icon('cube')+'<span>Практикум <small>Срезы, ядра и клиника</small></span><b>›</b>'
+ guide.after(lab)
  buildBranchLegend(selected)
  $('branchLegend').insertAdjacentHTML('afterend','<div id="atlasNote"></div>')
  updateAtlasNote(selected,0);nxNote()
@@ -6148,7 +6194,485 @@ book.forEach((c,i)=>{
 ;['3D-атлас','Пособие','Рисунки','Вопросы'].forEach((name,i)=>button($('tabs'),name,()=>i?go(i):openFirstNerve(),['cube','book','pic','check'][i]))
 tool('extras','search','Поиск по атласу',atlasSearch);tool('extras','grid','Инструменты',toolbox).id='toolbox'
 document.addEventListener('keydown',e=>{if(cp||document.body.classList.contains('welcoming')||$('modal').open)return;if(e.key==='Escape'&&!$('layerbox').hidden){$('layerbox').hidden=true;return}if(e.key==='Escape'&&document.body.classList.contains('solo'))expand();if(e.key==='/'&&!exam){e.preventDefault();atlasSearch()}})
-initStudio();nxInit();cpInit();initTools();initWorkspace();new ResizeObserver(request).observe(canvas);new ResizeObserver(centerPair).observe($('mobile'))
+/* Nervi XII • Практикум. All distances in model coordinates, X anterior, Y inferior. */
+function labInit(){
+ $('pulse').onclick=()=>flowToggle('pulse')
+ $('injury').onclick=()=>flowToggle('lesion')
+ const open=button($('layers'),'Практикум',labMenu,'','btn','Практикум')
+ open.id='labOpen'
+ const more=button($('layers'),'Вид',()=>{const el=modal('Вид модели');for(const opt of [...$('nxModes').querySelectorAll('button'),focusBtn,$('zNerveMode')]){if(opt.hidden)continue;const b=button(el,opt.getAttribute('aria-label')||opt.title,()=>{$('modal').close();opt.click()},'','btn');b.style.margin='4px';if(opt.getAttribute('aria-pressed')==='true')b.classList.add('on')}},'','btn','Вид модели');more.id='labMore'
+ const sheet=button($('scene'),'Разбор',()=>setWorkspacePane('guide',true),'','sheetPull','Открыть разбор')
+ sheet.id='sheetPull'
+ const grip=button($('scene'),'Развернуть',()=>{document.body.classList.toggle('sheetFull');sheetLabel()},'','sheetGrip')
+ grip.id='sheetGrip'
+ function sheetLabel(){grip.setAttribute('aria-label',document.body.classList.contains('sheetFull')?'Свернуть разбор':'Развернуть разбор')}
+ new MutationObserver(sheetLabel).observe(document.body,{attributes:true,attributeFilter:['class']})
+ for(const bar of [sheet,grip]){
+  let start=null,skip=false
+  bar.onpointerdown=e=>{skip=false;start=e.clientY;bar.setPointerCapture(e.pointerId)}
+  bar.onpointercancel=()=>start=null
+  bar.onpointerup=e=>{
+   if(start==null)return
+   const dy=e.clientY-start;start=null
+   if(abs(dy)<20)return
+   skip=true
+   if(dy>0&&document.body.classList.contains('sheetFull'))document.body.classList.remove('sheetFull')
+   else if(dy>0)setWorkspacePane('model',true)
+   else if(bar===sheet)setWorkspacePane('guide',true)
+   else document.body.classList.add('sheetFull')
+  }
+  bar.addEventListener('click',e=>{if(skip&&e.detail){e.preventDefault();e.stopImmediatePropagation();skip=false}},true)
+ }
+}
+function labMenu(){
+ const el=modal('Практикум')
+ menuCard(el,'Анатомические срезы','Три плоскости · послойный разбор пяти областей','cube',()=>labOpen(0))
+ menuCard(el,'Ядра и центры','Ствол мозга и верхние шейные сегменты','book',()=>labOpen(4))
+ menuCard(el,'Чувствительность лица','Выберите территорию V₁, V₂ или V₃','pic',()=>faceMap(selected===4?stepGroup(step)||1:1))
+ menuCard(el,'Импульс и поражение','Направление проведения и выпадение функции','cases',()=>{$('modal').close();cpOpen(selected);flowToggle('pulse')})
+ menuCard(el,'Экзамен по ориентирам','Определите отмеченную структуру на модели','check',labQuiz)
+ menuCard(el,'Как построены модели','Данные, учебные схемы и ограничения','info',labAbout)
+}
+function labAbout(){
+ const el=modal('Как построены модели')
+ el.innerHTML='<div class="labText"><h3>Кости и мягкие ткани</h3>Поверхности из набора атласа упрощены для браузера. Тонкие стенки, просветы отверстий и границы тканей могут быть сглажены. Отображение через кость помогает увидеть ход нерва.<h3>Срезы и ориентиры</h3>Контур строится на пересечении выбранной плоскости с поверхностями модели. Это геометрический срез, а не МРТ. На незамкнутой поверхности контур может прерываться. Положение ядер и контур синуса заданы вручную. Их форма и размеры условны.<h3>Нервы и функция</h3>Точки и кривые маршрутов, толщина волокон, территории лица и направление импульса показаны схематично. Стрелки указывают направление для выбранной функции. Скорость условна. Клинические примеры предназначены для обучения.</div>'
+ button(el,'К практикуму',labMenu,'','btn')
+}
+const lesionText=[
+ ['Снижение обоняния на стороне поражения нитей.'],
+ ['До перекрёста возможно снижение зрения одного глаза. В центре перекрёста могут выпадать височные поля зрения обоих глаз.'],
+ ['Ослабление движения глаза вверх.','Опущение верхнего века.','Ослабление приведения глаза.','Нарушение взгляда вниз при отведённом глазе.','Ослабление подъёма приведённого глаза.','Возможны расширение зрачка и нарушение аккомодации.'],
+ ['Вертикальное двоение, особенно при взгляде вниз и к носу.'],
+ [],
+ ['Ограничение отведения глаза и горизонтальное двоение.'],
+ ['Ослабление движений лба.','Неполное смыкание век.','Слабость мышц щеки.','Асимметрия нижней губы.','Слабость подкожной мышцы шеи.','Слабость задней ушной мышцы.','Слабость заднего брюшка двубрюшной и шилоподъязычной мышц.','Возможна повышенная чувствительность к звукам.','Снижение вкуса на передних двух третях языка.','Уменьшение выделения слюны.','Уменьшение слезоотделения.','Снижение секреции подъязычной железы.'],
+ ['Снижение слуха.','Головокружение и нарушение равновесия.','Головокружение и нарушение равновесия.'],
+ ['Снижение вкуса и чувствительности задней трети языка.','Снижение чувствительности области миндалины.','Ослабление чувствительного звена глоточного рефлекса.','Слабость шилоглоточной мышцы.','Нарушение чувствительного звена каротидного рефлекса.','Снижение секреции околоушной железы.'],
+ ['Возможны осиплость и нарушение глотания при высоком поражении.','Снижение чувствительности части наружного слухового прохода.','Нарушение чувствительности части твёрдой оболочки.','Слабость мышц глотки, затруднение глотания.','Снижение чувствительности выше голосовых складок.','Труднее брать высокие ноты.','Возможна осиплость из-за нарушения подвижности голосовой складки.','Ослабление парасимпатического влияния на сердце.'],
+ ['Трудно повернуть голову в противоположную сторону.','Слабость при подъёме плеча.'],
+ ['Нарушение движений языка.','При односторонней периферической слабости язык отклоняется к поражённой стороне.','Ослабление опускания языка.','Ослабление оттягивания языка назад.','Возможна слабость подподъязычных мышц.','Слабость щитоподъязычной мышцы.','Слабость подбородочно-подъязычной мышцы.','Возможны нарушения чувствительности оболочки.']
+]
+function flowKind(n,k){
+ // +1 follows the spline, -1 runs towards its beginning, 0 alternates two directions.
+ if(n===0||n===1||n===7)return [1,'Чувствительные']
+ if(n===4)return k>=22&&k<=26?[1,'Двигательные']:[-1,'Чувствительные']
+ if(n===6&&k===8||n===8&&k<3||n===8&&k===4||n===9&&[1,2,4].includes(k)||n===11&&k===7)return [-1,'Чувствительные']
+ if(n===2&&k===5||n===6&&k>=9||n===8&&k===5||n===9&&k===7)return [1,'Парасимпатические']
+ if(n===9&&[0,6].includes(k))return [0,'Смешанные']
+ return [1,'Двигательные']
+}
+let flowFrame=0
+function flowEnd(){
+ cancelAnimationFrame(flowFrame);flowFrame=0
+ if(cp)cp.flow=null
+ $('flowPlane').width=1;$('flowInfo').hidden=true
+ for(const id of ['pulse','injury'])$(id).setAttribute('aria-pressed','false')
+}
+function flowMessage(){
+ const {n,k,r,i,flow}=cp
+ const [dir,label]=flowKind(n,k)
+ const info=$('flowInfo')
+ info.hidden=false
+ if(flow==='pulse'){
+  const from=r.path[dir<0?r.path.length-1:0].name,to=r.path[dir<0?0:r.path.length-1].name
+  info.textContent=label+' · '+from+(dir?' → ':' ↔ ')+to
+ }else{
+  let sign=lesionText[n][k]||lesionText[n][0]
+  if(n===4)sign=k<8?'Возможна потеря чувствительности в части зоны V₁.':k<17?'Возможна потеря чувствительности в части зоны V₂.':k>=22&&k<=26?'Возможна слабость мышцы, получающей эту ветвь.':'Снижение чувствительности в области ветви V₃.'
+  if(n===0&&k===2)sign='Нарушение передачи обонятельной информации.'
+  if(n===4&&i<2)sign='При проксимальном поражении возможно нарушение чувствительности нескольких зон лица.'
+  if(n===4&&k===27&&i>=2)sign='Возможна утрата чувствительности части твёрдой оболочки.'
+  if(n===6&&i===0)sign='Возможна слабость мимических мышц всей половины лица, могут страдать и другие функции VII пары.'
+  if(n===9&&k===6&&i<=1)sign='Высокое поражение X пары может нарушить глотание и голосообразование.'
+  if(n===11&&i<2&&k<4)sign='При одностороннем периферическом поражении язык при высовывании отклоняется к слабой стороне.'
+  info.textContent='× '+r.path[i].name+' · '+sign
+ }
+}
+function flowToggle(kind){
+ const same=cp.flow===kind
+ flowEnd()
+ if(same)return
+ cp.flow=kind;cp.start=performance.now()
+ $(kind==='pulse'?'pulse':'injury').setAttribute('aria-pressed','true')
+ flowMessage();flowPaint()
+}
+function flowPaint(){
+ cancelAnimationFrame(flowFrame)
+ if(!cp?.flow||!cp.project||!cp.marks.length||!$('cpDialog').open)return
+ const c=$('flowPlane'),base=$('cpScene'),g=c.getContext('2d')
+ if(c.width!==base.width||c.height!==base.height){c.width=base.width;c.height=base.height}
+ const d=c.width/max(1,c.clientWidth)
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,c.clientWidth,c.clientHeight)
+ if(cp.flow==='lesion'){
+  const [x,y]=cp.marks[cp.i]
+  g.translate(x,y);g.strokeStyle='#c92248';g.lineWidth=4
+  g.beginPath();g.arc(0,0,18,0,2*pi);g.fillStyle='#ffecf6ed';g.fill();g.stroke()
+  g.beginPath();g.moveTo(-7,-7);g.lineTo(7,7);g.moveTo(7,-7);g.lineTo(-7,7);g.stroke();return
+ }
+ const [sign]=flowKind(cp.n,cp.k),time=(performance.now()-cp.start)/3400
+ const dir=sign||(Math.floor(time)%2?-1:1)
+ const line=cp.line,L=line.length-1
+ for(const j of [.1,.43,.76]){
+  let q=reduceMotion.matches?j:(j+time)%1
+  const i=Math.round((dir<0?1-q:q)*L),[x,y]=cp.project(line[i])
+  const [a,b]=cp.project(line[min(L,i+3)]),[u,v]=cp.project(line[max(0,i-3)])
+  g.save();g.translate(x,y);g.rotate(Math.atan2(b-v,a-u)+(dir<0?pi:0))
+  g.beginPath();g.moveTo(9,0);g.lineTo(-5,-6);g.lineTo(-3,0);g.lineTo(-5,6);g.closePath()
+  g.lineWidth=2;g.strokeStyle='#342266';g.fillStyle='#fff';g.fill();g.stroke();g.restore()
+ }
+ if(!reduceMotion.matches&&!document.hidden)flowFrame=requestAnimationFrame(flowPaint)
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cp?.flow)flowPaint()})
+function faceMap(g=1){
+ const el=modal('Чувствительность лица')
+ el.innerHTML=`<div class="faceMap"><svg viewBox="0 0 240 268" aria-label="Схема кожных зон тройничного нерва" role="img">
+ <defs><g id="halfLines" stroke="#382f54" stroke-linecap="round" fill="none" stroke-width="2">
+ <path d="M37 121Q11 105 27 153Q31 167 41 166M48 109Q76 94 99 111M54 125Q76 108 96 124Q77 138 54 125M95 166Q96 173 110 172M83 198Q98 205 120 202M89 199Q106 191 120 195M93 204Q103 213 120 212"/>
+ <circle cx="76" cy="124" r="6" fill="#382f54"/></g></defs>
+ <path fill="#deddeb" d="M120 7C48 7 28 51 35 125L43 190Q50 220 99 248Q120 259 141 248Q190 220 197 190L205 125C212 51 192 7 120 7Z"/>
+ <g stroke="var(--surface)" stroke-width="2" stroke-linejoin="round">
+ <path data-g="1" fill="#59c6ef" d="M35 119C28 46 58 7 120 7S212 46 205 119L177 96L188 123Q164 106 142 122L132 124L137 163L120 173L103 163L108 124L98 122Q76 106 52 123L63 96Z"/>
+ <path data-g="2" fill="#ff8d78" d="M52 123Q76 106 98 122L108 124L103 163L120 173L137 163L132 124L142 122Q164 106 188 123L176 160L154 199L120 202L86 199L64 160Z"/>
+ <path data-g="3" fill="#9ad66c" d="M35 119L63 96L52 123L64 160L86 199L120 202L154 199L176 160L188 123L177 96L205 119L197 173L173 200L167 229Q120 278 73 229L67 200L43 173Z"/>
+ </g><g pointer-events="none"><use href="#halfLines"/><use href="#halfLines" transform="translate(240 0) scale(-1 1)"/>
+ <g fill="#282041" font-size="16" font-family="system-ui" text-anchor="middle" font-weight="700"><text x="120" y="69">V₁</text><text x="153" y="157">V₂</text><text x="120" y="235">V₃</text></g></g></svg>
+ <div><div class="labTabs" id="faceKeys"></div><h3 id="faceName"></h3><div id="faceDesc"></div><p class="labNote">Границы условны. Угол нижней челюсти относится к шейному сплетению.</p><div id="faceLinks"></div></div></div>`
+ function choose(i){
+  const [name,desc,k]=[['Глазной нерв','Лоб, верхнее веко и спинка носа.',0],['Верхнечелюстной нерв','Нижнее веко, щека, боковая поверхность носа и верхняя губа.',8],['Нижнечелюстной нерв','Подбородок, нижняя губа и часть височной области.',17]][i-1]
+  $('faceName').textContent=name;$('faceDesc').textContent=desc
+  for(const p of el.querySelectorAll('[data-g]'))p.style.opacity=+p.dataset.g===i?1:.32
+  ;[...$('faceKeys').children].forEach((b,j)=>b.setAttribute('aria-pressed',j+1===i))
+  const links=$('faceLinks');links.replaceChildren()
+  button(links,'Показать в 3D',()=>{$('modal').close();showAtlasTarget({n:4,s:i,g:0})},'','btn mainAction')
+  button(links,'Пройти ветвь',()=>{$('modal').close();cpOpen(4,k)},'','btn')
+ }
+ for(const p of el.querySelectorAll('[data-g]'))button($('faceKeys'),['V₁','V₂','V₃'][p.dataset.g-1],p.onclick=()=>choose(+p.dataset.g))
+ choose(g)
+}
+function labQuiz(){
+ $('modal').close()
+ const tasks=shuffled(cPaths.map((list,n)=>{
+  const k=Math.floor(Math.random()*list.length),r=list[k]
+  const i=Math.floor(Math.random()*r.path.length)
+  return {n,k,i,r}
+ }))
+ cpOpen(tasks[0].n,tasks[0].k)
+ const d=$('cpDialog')
+ d.classList.add('labTesting')
+ d.addEventListener('close',()=>{d.classList.remove('labTesting');$('labQuestion')?.remove()},{once:true})
+ const q=document.createElement('section');q.id='labQuestion';d.append(q)
+ let cursor=0,score=0,missed=[]
+ function question(){
+  const {n,k,i,r}=tasks[cursor]
+  cpSet(n,k,i)
+  const answer=r.path[i].name
+  const rest=shuffled([...new Set(r.path.map(v=>v.name).concat(routes[n].steps.map(s=>s.title)))].filter(s=>s!==answer)).slice(0,3)
+  q.innerHTML='<small>Вопрос '+(cursor+1)+' из '+tasks.length+' · Верно '+score+'</small><h3>Что отмечено фиолетовым?</h3><div class="labOptions"></div><div class="labFeedback" role="status"></div>'
+  const group=q.querySelector('.labOptions'),feed=q.lastElementChild
+  let done=false
+  for(const a of shuffled(rest.concat(answer))){
+   const b=button(group,html(a),()=>{
+    if(done)return
+    done=true
+    for(const o of group.children){o.disabled=true;if(o.textContent===answer)o.classList.add('correct')}
+    if(a===answer)score++
+    else{b.classList.add('incorrect');missed.push(tasks[cursor])}
+    feed.textContent=(a===answer?'Верно. ':'Ответ — '+answer+'. ')+cpRead(r.path[i].info)
+    button(q,cursor+1<tasks.length?'Далее ›':'Результат',()=>{cursor++;if(cursor<tasks.length)question();else finish()},'','btn mainAction').focus()
+   },'','btn')
+  }
+  q.scrollTop=0;group.firstChild.focus({preventScroll:true})
+ }
+ function finish(){
+  q.innerHTML='<small>Ориентиры на 3D</small><h3>Верно '+score+' из '+tasks.length+'</h3>'
+  if(missed.length)button(q,'Повторить ошибки',()=>{tasks.splice(0,tasks.length,...missed);missed=[];score=cursor=0;question()},'','btn mainAction')
+  button(q,'Завершить',()=>d.close(),'','btn')
+ }
+ question()
+}
+// Approximate paired teaching volumes, not segmented nuclei. Position and radius in atlas space.
+const labNuclei=[
+ [[2],'Ядро глазодвигательного нерва','Nucleus nervi oculomotorii',[-21,-14,2],[2.5,2,1.3],'Средний мозг · двигательные волокна III пары.'],
+ [[2],'Добавочное ядро III пары','Nucleus accessorius nervi oculomotorii',[-23,-15,1.6],[1.3,1.5,.9],'Средний мозг · парасимпатические волокна к ресничному узлу.'],
+ [[3],'Ядро блокового нерва','Nucleus nervi trochlearis',[-22,-8,2],[2,1.7,1.3],'Средний мозг · верхняя косая мышца противоположной стороны.'],
+ [[4],'Среднемозговое ядро V пары','Nucleus mesencephalicus nervi trigemini',[-21,-8,6],[1.5,8,1.4],'Средний мозг и мост · проприоцепция жевательного аппарата.'],
+ [[4],'Главное чувствительное ядро V пары','Nucleus principalis nervi trigemini',[-22,5,11],[2,3,2],'Мост · осязательная чувствительность лица.'],
+ [[4],'Двигательное ядро V пары','Nucleus motorius nervi trigemini',[-21,5,7],[2,3,1.6],'Мост · двигательные волокна в составе V₃.'],
+ [[4,6,8,9],'Спинномозговое ядро V пары','Nucleus spinalis nervi trigemini',[-29,27,8],[2,23,1.8],'От моста до шейных сегментов · боль и температура. Показан фрагмент.'],
+ [[5],'Ядро отводящего нерва','Nucleus nervi abducentis',[-27,13,2.4],[2,2,1.4],'Каудальный мост · отведение глаза и координация горизонтального взора.'],
+ [[6],'Двигательное ядро VII пары','Nucleus nervi facialis',[-19,12,8],[3,3,2],'Мост · мимические мышцы.'],
+ [[6],'Верхнее слюноотделительное ядро','Nucleus salivatorius superior',[-22,12,6],[1.5,2,1.4],'Мост · парасимпатические волокна VII пары.'],
+ [[7],'Улитковые ядра','Nuclei cochleares',[-23,16,14],[3,3,2],'Граница моста и продолговатого мозга · слух.'],
+ [[7],'Вестибулярные ядра','Nuclei vestibulares',[-29,15,9],[2.4,6,2.3],'Мост и продолговатый мозг · равновесие.'],
+ [[8],'Нижнее слюноотделительное ядро','Nucleus salivatorius inferior',[-23,20,6],[1.4,2,1.2],'Продолговатый мозг · парасимпатический путь к околоушной железе.'],
+ [[8,9],'Двойное ядро','Nucleus ambiguus',[-23,26,6],[2,7,1.6],'Продолговатый мозг · двигательная иннервация глотки и гортани.'],
+ [[6,8,9],'Ядро одиночного пути','Nucleus tractus solitarii',[-31,27,5],[1.7,10,1.5],'Продолговатый мозг · вкус и висцеральная чувствительность.'],
+ [[9],'Заднее ядро блуждающего нерва','Nucleus dorsalis nervi vagi',[-31,26,2.9],[1.6,7,1.2],'Продолговатый мозг · преганглионарные парасимпатические волокна.'],
+ [[10],'Спинномозговое ядро XI пары','Nucleus spinalis nervi accessorii',[-37,71,3],[2,21,1.6],'Верхние шейные сегменты · трапециевидная и грудино-ключично-сосцевидная мышцы.'],
+ [[11],'Ядро подъязычного нерва','Nucleus nervi hypoglossi',[-29,26,1.3],[1.6,6,1],'Продолговатый мозг · двигательные волокна XII пары.']
+]
+const labRegions=[
+ {name:'Основание черепа',lat:'Basis cranii interna',n:4,p:[-6,2,0],span:210,angle:1.57,tilt:-1.35,axis:1,pos:-29,nerves:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],info:'Свод снят. Цветом объединены кости по основной области. Выберите ямку или перейдите к отверстию.',note:'Поверхности костей · границы ямок условны.'},
+ {name:'Глазница',lat:'Orbita',n:2,p:[52,-8,31],span:91,angle:.39,tilt:-.36,axis:2,pos:47,nerves:[1,2,3,5,12],info:'Сравните ход зрительного нерва и глазодвигательных нервов. Уберите стенки глазницы, чтобы увидеть мышцы.',note:'Модель костей и мышц · ходы нервов упрощены.'},
+ {name:'Кавернозный синус',lat:'Sinus cavernosus|Пещеристый синус',n:5,p:[11,-9,12],span:58,angle:.58,tilt:-.42,axis:0,pos:15,nerves:[2,3,12,13,5],info:'В латеральной стенке сверху вниз идут III, IV, V₁ и V₂. VI пара проходит внутри синуса. Выберите нерв для выделения.',note:'Синий объём обозначает область синуса. Стенки и сосуды не реконструированы. Для взаимного расположения используйте схему.'},
+ {name:'Височная кость',lat:'Os temporale',n:6,p:[-11,7,36],span:105,angle:-.55,tilt:-.55,axis:2,pos:50,nerves:[6,7],info:'Проследите VII и VIII пары у внутреннего слухового прохода. VII пара далее проходит через лицевой канал.',note:'Поверхность височной кости · мелкие каналы могут быть сглажены.'},
+ {name:'Ствол и ядра',lat:'Truncus encephali|ствол мозга',n:9,p:[-24,28,0],span:119,angle:1.98,tilt:-.16,axis:2,pos:13,nerves:[2,3,4,5,6,7,8,9,10,11],info:'',note:'Ядра обозначены условными объёмами. I и II пары не имеют собственных ядер в стволе мозга.'}
+]
+function labVolume(id,pos,rad){
+ if(solids[id])return id
+ const vert=[],idx=[],N=28,M=18
+ for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
+  const t=pi*j/M,a=2*pi*i/N,u=[sin(t)*cos(a),cos(t),sin(t)*sin(a)]
+  const normal=u.map((q,k)=>q/rad[k]),s=30000/Math.hypot(...normal)
+  vert.push(...u.map((q,k)=>Math.round((pos[k]+q*rad[k])*128)),...normal.map(x=>Math.round(x*s)))
+  if(j<M){const k=N*j+i,b=N*j+(i+1)%N;idx.push(k,b,k+N,k+N,b,b+N)}
+ }
+ solids[id]={vertices:new Int16Array(vert),idx:new Uint16Array(idx)}
+ return id
+}
+function labRight(key){
+ const src=solids[key],id='labRight'+key
+ if(!src)return key
+ if(solids[id]?.original===src)return id
+ const {vertices,idx}=src,kept=[]
+ for(let i=0;i<idx.length;i+=3)if(vertices[idx[i]*6+2]+vertices[idx[i+1]*6+2]+vertices[idx[i+2]*6+2]>0)kept.push(idx[i],idx[i+1],idx[i+2])
+ solids[id]={...src,original:src,screen:null,idx:new idx.constructor(kept)}
+ return id
+}
+function labOpen(index=0,nu=null){
+ const el=modal('Анатомический практикум')
+ $('modal').classList.add('labWide')
+ el.innerHTML=`<div id="labTop"><select id="labRegion" aria-label="Область"></select><button id="labReset">Сброс</button><button id="labBack">Все темы</button></div>
+ <div id="labGrid"><section id="labStage"><canvas id="lab3" tabindex="0" aria-label="Модель области. Стрелки вращают, плюс и минус изменяют масштаб"></canvas>
+ <div id="labStamp"></div><div id="labStatus" role="status">Загружаем поверхности…</div><div class="labZoom"><button aria-label="Приблизить">+</button><button aria-label="Отдалить">−</button></div>
+ <div id="labSlice"><canvas id="lab2" aria-label="Контуры структур в выбранной плоскости"></canvas><span></span></div></section>
+ <div id="labSide"><div class="labTabs" id="labMode"><button>Слои</button><button>Срез</button></div>
+ <div id="labPlanes" hidden><select id="labPlane" aria-label="Плоскость среза"><option>Фронтальная</option><option>Аксиальная</option><option>Сагиттальная</option></select><div class="labRange"><input type="range" id="labDepth" aria-label="Положение среза"><output id="labMM"></output></div><small>Положение в координатах модели. В углу показан контур этого же среза.</small></div>
+ <div id="labPick"></div><div id="labLayers"></div>
+ <div id="labInfo"></div><div id="labLinks"></div><details><summary>Точность модели</summary><p id="labNote"></p></details></div></div>`
+ let r,yaw,pitch,zoom,axis,pos,cut=false,focus=-1,layers=[],frame=0,alive=true,activeNu=nu??[0,0,0,2,4,7,8,10,13,15,16,17][selected],fossa=0
+ const c=$('lab3'),map=$('lab2'),g=c.getContext('2d'),h=map.getContext('2d')
+ const surface=document.createElement('canvas'),out=surface.getContext('2d')
+ let pixels,depth
+ const queue=()=>{if(alive&&!frame)frame=requestAnimationFrame(draw)}
+ const observer=new ResizeObserver(queue);observer.observe(c)
+ const dispose=()=>{alive=false;observer.disconnect();cancelAnimationFrame(frame);$('modal').removeEventListener('close',dispose)}
+ el.releaseViewer=dispose;$('modal').addEventListener('close',dispose)
+ const region=$('labRegion'),plane=$('labPlane'),range=$('labDepth')
+ region.replaceChildren(...labRegions.map((a,i)=>new Option(a.name,i)))
+ region.onchange=()=>{index=+region.value;reset();prepare()}
+ $('labBack').onclick=labMenu
+ $('labReset').onclick=reset
+ function setPlane(a,value){
+  axis=a;plane.selectedIndex=a
+  const d=r.span*.49
+  range.min=Math.round(r.p[a]-d);range.max=Math.round(r.p[a]+d)
+  range.value=Math.round(value);range.oninput()
+  map.nextElementSibling.textContent=['Верх ↑ · фронтальный','Спереди ↑ · аксиальный','Верх ↑ · сагиттальный'][a]
+ }
+ plane.onchange=()=>setPlane(plane.selectedIndex,r.p[plane.selectedIndex])
+ range.oninput=()=>{pos=+range.value;$('labMM').textContent=pos+' мм';queue()}
+ function toggle(on){
+  if(on&&index===4)setPlane(axis,labNuclei[activeNu][3][axis])
+  cut=on
+  ;[...$('labMode').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===+on))
+  $('labPlanes').hidden=$('labSlice').hidden=!on
+  queue()
+ }
+ ;[...$('labMode').children].forEach((b,j)=>b.onclick=()=>toggle(!!j))
+ function reset(){
+  r=labRegions[index];region.value=index;focus=-1;fossa=0
+  yaw=r.angle;pitch=r.tilt;zoom=1
+  $('labSide').scrollTop=0
+  setPlane(r.axis,r.pos);toggle(false)
+  const choices=$('labPick'),links=$('labLinks')
+  choices.replaceChildren();links.replaceChildren()
+  $('labStamp').textContent=['Кости основания','Правая глазница','Правый синус · схема','Правая височная кость','Ядра · схема'][index]
+  $('labNote').textContent=r.note;$('labInfo').textContent=r.info
+  const pick=(title,opts,initial,on)=>{
+   const s=document.createElement('select');s.setAttribute('aria-label',title)
+   s.replaceChildren(...opts.map((a,i)=>new Option(a,i)));s.selectedIndex=initial;s.onchange=()=>on(s.selectedIndex);choices.append(s)
+  }
+  if(index===4){
+   const choose=i=>{
+    activeNu=i
+    const [ns,name,lat,p,rad,desc]=labNuclei[i]
+    $('labInfo').innerHTML='<b>'+ns.map(n=>roman[n]).join(' · ')+'</b> '+name+'<br><i>'+lat+'</i><p>'+desc+'</p>'
+    if(cut)setPlane(axis,p[axis])
+    links.replaceChildren()
+    for(const n of ns)button(links,roman[n]+' · Ход нерва',()=>{$('modal').close();cpOpen(n,0)},'','btn')
+    queue()
+   }
+   pick('Ядро',labNuclei.map(([ns,name])=>ns.map(n=>roman[n]).join('/')+' · '+name),activeNu,choose)
+   choose(activeNu)
+  }else{
+   pick('Выделить нерв',['Все нервы области',...r.nerves.map(i=>i>11?['V₁','V₂','V₃'][i-12]:roman[i]+' · '+book[i].name)],0,i=>{
+    focus=r.nerves[i-1]??-1;queue()
+   })
+  }
+  if(index===0){
+   pick('Черепная ямка',['Все ямки','Передняя ямка','Средняя ямка','Задняя ямка'],0,i=>{fossa=i;zoom=i?1.35:1;queue()})
+   pick('Перейти к отверстию',['Показать отверстие…',...gates.map(x=>x[0])],0,i=>{
+    if(!i)return
+    const ns=gates[i-1][3]
+    $('modal').close();showSkullTarget({n:ns.includes(selected)?selected:ns[0],gate:i-1,whole:false})
+   })
+  }
+  if(index===2){
+   const detail=document.createElement('details')
+   detail.innerHTML='<summary>Схема стенки синуса</summary><div class="cavDiagram"><div>Полость<br><b>VI</b></div><div>Латеральная стенка<br>III<br>IV<br>V₁<br>V₂</div></div>'
+   links.append(detail)
+  }
+  if(index===3)button(links,'Лицевой канал · VII',()=>{$('modal').close();cpOpen(6,0);cpStep(2)},'','btn')
+  if(index===1)button(links,'Мышцы глазницы',()=>{$('modal').close();go(0,2);switchStudy('muscle');chooseDetail(0);setClose(true);revealWorkspaceModel()},'','btn')
+  layers=[]
+  const host=$('labLayers');host.replaceChildren()
+  function layer(name,color,opacity,type,keys){
+   const a={name,color,opacity,type,keys};layers.push(a)
+   const label=document.createElement('label')
+   label.innerHTML='<span><i style="background:rgb('+color+')"></i>'+name+'</span><input aria-label="'+name+'" type="range" min="0" max="100" value="'+Math.round(opacity*100)+'">'
+   label.lastChild.oninput=e=>{a.opacity=+e.target.value/100;queue()}
+   host.append(label)
+  }
+  if(index===0){
+   layer('Передняя ямка',[236,197,143],1,'bone',['front','eth'])
+   layer('Средняя ямка',[170,183,211],1,'bone',['sph','tem'])
+   layer('Задняя ямка',[156,200,179],1,'bone',['occ','par'])
+  }else if(index===1){
+   layer('Стенки',[243,220,192],.35,'bone',['front','max','sph','eth','zyg','lac','pal'])
+   layer('Глазное яблоко',[254,244,232],.93,'tissue',['globe'])
+   layer('Мышцы',[204,105,95],.83,'tissue',['levator','rectMed','rectLat','rectSup','rectInf','oblique','obliqueInf'])
+  }else if(index===2){
+   layer('Кость',[233,208,184],.32,'bone',['sph'])
+   layer('Синус',[104,154,225],.46,'tissue',[labVolume('labCav',[12,-9,12],[12,7,5])])
+  }else if(index===3){
+   layer('Височная кость',[235,212,187],.78,'bone',['tem'])
+   layer('Соседние кости',[158,177,200],.18,'bone',['sph','occ','par','zyg'])
+  }else{
+   layer('Ствол',[225,164,145],.4,'tissue',['medulla','mesencephalon','pons','cord'])
+   layer('Другие ядра',[122,96,185],.62,'nuclei',labNuclei.map((a,i)=>labVolume('labN'+i,a[3],a[4])))
+   layer('Выбрано',[250,177,42],1,'target',[])
+  }
+  layer('Нервы',[244,166,43],index===4?.23:.98,'nerve',r.nerves)
+  queue()
+ }
+ const fingers=new Map()
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])}
+ c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>fingers.delete(e.pointerId)
+ const scaleBy=f=>{zoom=min(6,max(.5,zoom*f));queue()}
+ c.onpointermove=e=>{
+  const p=fingers.get(e.pointerId);if(!p)return
+  const x=e.clientX,y=e.clientY
+  if(fingers.size===1){yaw+=(x-p[0])*.009;pitch-=.009*(y-p[1]);pitch=max(-1.57,min(1.57,pitch))}
+  else{const [a,b]=[...fingers.values()].find(v=>v!==p);scaleBy(Math.hypot(x-a,y-b)/max(1,Math.hypot(p[0]-a,p[1]-b)))}
+  fingers.set(e.pointerId,[x,y]);queue()
+ }
+ c.onwheel=e=>{e.preventDefault();scaleBy(Math.exp(max(-.25,min(.25,-e.deltaY*.002))))}
+ c.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return
+  e.preventDefault();e.stopPropagation()
+  if(e.key.length===1)scaleBy(e.key==='-'?.83:1.2)
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')yaw+=e.key==='ArrowLeft'?-.13:.13
+  else pitch+=e.key==='ArrowUp'?.13:-.13
+  queue()
+ }
+ el.querySelectorAll('.labZoom button').forEach((b,i)=>b.onclick=()=>scaleBy(i?.82:1.22))
+ function draw(){
+  frame=0
+  if(!alive||!c.isConnected||!c.clientWidth||!c.clientHeight)return
+  const ratio=min(screenRatio(c.clientWidth,c.clientHeight),sqrt(1450000/(c.clientWidth*c.clientHeight)))
+  const w=Math.round(c.clientWidth*ratio),H=Math.round(c.clientHeight*ratio)
+  if(!pixels||w!==c.width||H!==c.height){
+   c.width=surface.width=w;c.height=surface.height=H
+   pixels=out.createImageData(w,H);depth=new Float32Array(w*H)
+  }
+  g.clearRect(0,0,w,H)
+  const pivot=r.p.slice()
+  if(index===0&&fossa)pivot[0]=[0,43,9,-45][fossa]
+  const M=min(w,H)*zoom/r.span
+  const cam={w,h:H,cx:w*.5,cy:H*.51,m:M,ca:cos(yaw),sa:sin(yaw),ct:cos(pitch),st:sin(pitch),pivot,lab:true}
+  if(cut){
+   map.width=map.height=380
+   cam.cut={axis,value:pos,sign:axis===1?1:-1}
+   h.setTransform(1,0,0,1,190,190)
+   h.strokeStyle='#c5d3f130';h.lineWidth=1;h.beginPath()
+   for(let j=-150;j<=150;j+=50){h.moveTo(-190,j);h.lineTo(190,j);h.moveTo(j,-190);h.lineTo(j,190)}h.stroke()
+  }
+  const spanScale=350/r.span
+  function section(i,j,t,v,side,first){
+   const u=a=>((1-t)*v[i*6+a]+t*v[j*6+a])*(a===2?side:1)/128-r.p[a]
+   const x=spanScale*u(axis===2?0:2),y=spanScale*(axis===1?-u(0):u(1))
+   if(first)h.moveTo(x,y);else h.lineTo(x,y)
+  }
+  const prefix=solids.Dfront?'D':'L'
+  function render(a,alpha,items,color){
+   if(alpha<.005)return
+   depth.fill(-500);pixels.data.fill(0)
+   if(cut){
+    cam.section=section;h.beginPath()
+    h.lineWidth=a.type==='bone'?1.65:2.9;h.strokeStyle='rgb('+color+')';h.globalAlpha=min(1,alpha+.28)
+   }else if(!index&&a.type==='bone')cam.cut=skullBaseSection
+   else delete cam.cut
+   for(const [key,side,tint] of items){
+    if(solids[key])raster(key,tint||color,side,cam,depth,pixels.data)
+   }
+   if(cut)h.stroke()
+   out.putImageData(pixels,0,0);g.globalAlpha=alpha;g.drawImage(surface,0,0)
+  }
+  for(const [j,a] of layers.entries()){
+   const {keys,type,color,opacity}=a
+   if(type==='nerve'){
+    const nerveItems=id=>(index===0||index===4?[0,1]:[1]).map(s=>[index===0||index===4?nxAtBase('zn'+id+'_'+s,id):'zn'+id+'_'+s,1,({12:[45,185,247],13:[249,101,87],14:[145,218,59],7:[56,189,176],5:[85,196,182],3:[186,131,244]})[id]])
+    render(a,opacity*(focus===-1?1:.13),keys.filter(id=>id!==focus).flatMap(nerveItems),color)
+    if(focus!==-1)render(a,opacity,nerveItems(focus),color)
+   }else if(type==='target'||type==='nuclei'){
+    const arr=type==='target'?['labN'+activeNu]:keys.filter((k,i)=>i!==activeNu)
+    render(a,opacity,arr.flatMap(k=>[[k,1],[k,-1]]),color)
+   }else{
+    render(a,opacity*(fossa&&fossa!==j+1?.16:1),keys.map(k=>[type==='bone'?index===3&&k==='tem'?labRight(prefix+k):prefix+k:k,1]),color)
+   }
+  }
+  g.globalAlpha=1
+ }
+ reset()
+ async function prepare(){
+  const files=[['aa14-skull','Dfront'],['z12-neural','medulla'],['z12-frame','globe'],['z12-muscles','rectSup'],['aa13-nerves','zn0_0']]
+  const needs=()=>files.filter(([,id],j)=>(j===4||j===0&&index!==4||j===1&&index===4||(j===2||j===3)&&index===1)&&(!solids[id]||solids[id]===solids['~'+id]))
+  const status=$('labStatus')
+  status.textContent='Загружаем поверхности…';status.hidden=false
+  await Promise.allSettled(needs().map(async([name,id])=>{
+   const res=await modelFile(name+'.bin')
+   if(!res.ok)throw Error('Missing layer')
+   const data=await res.arrayBuffer()
+   if(!alive)return
+   decodeModels(data)
+   if(id==='Dfront')rebuildZ(false)
+   if(name.startsWith('z12-'))detailedLayers.add(name.slice(4))
+   queue()
+  }))
+  if(!alive)return
+  status.hidden=!needs().length
+  if(!status.hidden){status.textContent='Часть слоёв недоступна. ';button(status,'Повторить',prepare)}
+  request();queue()
+ }
+ prepare()
+}
+let labPrevious=null
+function labFade(w,h){
+ const frame=[study,selected,w,h,angle,tilt,scale,nxMode,step,pickedGroup]
+ const old=labPrevious
+ labPrevious=frame
+ if(!old||exam||stageTimer||study!=='atlas'||reduceMotion.matches||old.slice(0,8).some((v,i)=>frame[i]!==v)||old[8]===step&&old[9]===pickedGroup)return
+ const ghost=document.createElement('canvas')
+ ghost.width=canvas.width;ghost.height=canvas.height
+ ghost.getContext('2d').drawImage(canvas,0,0)
+ ghost.className='labFade';ghost.setAttribute('aria-hidden','true')
+ ghost.style.cssText='left:'+canvas.offsetLeft+'px;top:'+canvas.offsetTop+'px;width:'+w+'px;height:'+h+'px;pointer-events:none'
+ canvas.after(ghost)
+ setTimeout(()=>ghost.remove(),220)
+}
+
+initStudio();nxInit();cpInit();initTools();initWorkspace();labInit();new ResizeObserver(request).observe(canvas);new ResizeObserver(centerPair).observe($('mobile'))
 let motionAhead=null
 installStarter()
 view();initWelcome()

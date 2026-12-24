@@ -1757,3 +1757,139 @@ body.solo #details{display:none!important}
 #nxTime:empty{display:none}
 #nxFoot{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 #nxActivity{display:block;width:100%;height:6px;margin-bottom:16px;accent-color:var(--action)}
+
+/* Практикум */
+#labOpen,#labMore,.sheetGrip,.sheetPull{display:none}
+#viewport.nxActive #layers #labOpen{display:inline-flex;color:var(--a);font-weight:650}
+#details .labEntry{display:flex;width:100%;margin:0 0 15px;align-items:center;text-align:left;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:13px;font-size:15px;color:var(--ink)}
+.labEntry span{flex:1}
+.labEntry small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.labEntry b,.labEntry svg{color:var(--a)}
+#viewport canvas:first-of-type{transition:filter .18s ease-out}
+#modal.labWide[open]{width:min(1110px,97vw);height:min(820px,94dvh);max-width:100vw;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#modal.labWide #content{min-height:0;flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden;line-height:1.42}
+#labTop,#labPick,#labLinks,#faceLinks,.labRange,.labTabs,#flowTools{display:flex;align-items:center;gap:7px}
+#labTop{padding:10px 14px;border-bottom:1px solid var(--border)}
+#labGrid{display:grid;grid-template-columns:1fr minmax(320px,34%);min-height:0;flex:1}
+#labStage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 34%,#f9fcff,#dae8f3)}
+.night #labStage{background:radial-gradient(ellipse at 42% 34%,#394562,#171927)}
+#lab3,#flowPlane{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#lab3{cursor:grab}
+#lab3:active{cursor:grabbing}
+#labSide{min-height:0;overflow:auto;overscroll-behavior:contain;border-left:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:14px;font-size:14px}
+#labSide>*{flex-shrink:0}
+.labWide :is(button,select),.labTabs button{border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:550;font-size:14px;min-height:40px;padding:6px 11px;cursor:pointer}
+.labWide select{width:100%;min-width:0;text-overflow:ellipsis}
+#labTop select{flex:1;color:var(--a);background:var(--soft);font-weight:650}
+.labTabs{background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.labTabs button{flex:1;border:0;background:transparent;color:var(--dim)}
+.labTabs button[aria-pressed=true],#cpDialog #flowTools button[aria-pressed=true],#cpDialog #labQuestion .mainAction{background:var(--action);color:white}
+.labZoom{position:absolute;display:grid;gap:4px;right:11px;top:11px}
+.labZoom button{width:42px;font-size:20px;box-shadow:0 2px 6px #211d4412}
+#labStatus{position:absolute;left:8px;top:8px;max-width:70%;color:var(--ink);background:var(--surface);padding:8px 11px;border-radius:12px;font-size:13px}
+#labPick{flex-direction:column}
+#labLayers{display:grid;gap:4px}
+#labLayers label{display:grid;grid-template-columns:1.32fr 1fr;gap:5px;align-items:center;min-height:33px;font-size:13px}
+#labLayers i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+#labSide input{accent-color:var(--action);min-width:0;width:100%;margin:0;min-height:32px}
+#labMM{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--a)}
+#labSlice{position:absolute;bottom:10px;left:10px;width:clamp(124px,34%,230px);background:#161c31;border-radius:13px;overflow:hidden;box-shadow:0 6px 20px #11173430;color:#eef6ff;text-align:center;pointer-events:none}
+#lab2{display:block;width:100%}
+#labSlice span{font-size:11px;display:block;padding:0 4px 7px}
+#labInfo{border-left:3px solid var(--a);padding:5px 10px}
+#labInfo p{margin:5px 0}
+#labSide small,#labSide details,.labNote{font-size:13px;color:var(--dim)}
+#labSide summary{font-weight:600;cursor:pointer;color:var(--a)}
+#labLinks,#faceLinks{flex-wrap:wrap}
+#labLinks:empty{display:none}
+.cavDiagram{display:flex;align-items:center;text-align:center;gap:8px;background:var(--soft);padding:12px;border-radius:14px;margin-top:8px}
+.cavDiagram div{flex:1;line-height:1.7}
+.cavDiagram div+div{border-left:3px solid var(--a);color:var(--ink)}
+.faceMap{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:18px}
+.faceMap svg{max-height:33dvh;width:100%}
+.faceMap path[data-g]{cursor:pointer;transition:opacity .16s}
+.faceMap h3{margin:13px 0 6px}
+.labText{font-size:15px;padding-bottom:16px}
+.labText h3{margin:12px 0 4px}
+#flowPlane{pointer-events:none}
+#flowTools{position:absolute;bottom:10px;right:10px;gap:4px}
+#cpDialog #flowTools button{font-size:13px;min-height:37px;padding:0 10px}
+#flowInfo{position:absolute;bottom:54px;left:10px;right:10px;width:fit-content;max-width:min(460px,92%);background:var(--surface);color:var(--ink);font-size:13px;line-height:1.35;padding:9px 12px;border-radius:11px;box-shadow:0 2px 12px #29254416;max-height:30%;overflow:auto}
+#cpDialog.labTesting :is(#cpList,#cpPair,#flowTools,#cpSides,#cpZoom button:last-child,#cpTop strong){display:none}
+#cpDialog.labTesting #cpTop:before{content:'Ориентиры на 3D';font-weight:650;color:var(--a)}
+#labQuestion{padding:18px;overflow:auto;font-size:14px}
+#labQuestion small{font-weight:650;color:var(--a)}
+#labQuestion h3{margin:6px 0 12px}
+#labQuestion button{width:100%;margin-bottom:6px;min-height:44px;padding:6px 9px;white-space:normal;line-height:1.25}
+#labQuestion .labFeedback{margin:10px 0}
+#cpDialog #labQuestion .correct{color:var(--good);border:2px solid;opacity:1}
+#cpDialog #labQuestion .incorrect{color:var(--error);border:2px solid;opacity:1}
+@media(max-width:760px) and (orientation:portrait),(max-width:565px) and (min-height:440px){
+ #modal.labWide[open]{height:100dvh;width:100vw;border:0;border-radius:0}
+ #labTop{padding:7px;gap:5px}
+ #labTop button{font-size:12px;padding:5px 8px}
+ #labTop select{font-size:14px;padding:6px}
+ #labGrid{grid-template-columns:100%;grid-template-rows:49% 51%}
+ #labSide{padding:10px 14px calc(22px + env(safe-area-inset-bottom));gap:9px;border-left:0}
+ #labSlice{width:min(39%,16dvh);left:6px;bottom:6px}
+ #labSlice span{font-size:10px}
+ #cpDialog.labTesting[open]{grid-template-rows:auto minmax(0,1fr) min(43dvh,345px)}
+ #cpDialog.labTesting #cpView{grid-row:2}
+ #labQuestion{padding:12px;grid-row:3}
+ #labQuestion .labOptions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #labQuestion .labOptions button{font-size:13px;margin:0}
+ .faceMap{grid-template-columns:1fr;gap:7px}
+ #flowTools{right:6px;bottom:6px}
+ #cpDialog #flowTools button{min-height:34px;font-size:12px;padding:0 8px}
+ #cpKey{font-size:10px;max-width:32%}
+}
+@media(max-height:500px){
+ #flowInfo{bottom:4px;max-width:45%;left:5px;font-size:11px}
+ #cpKey{display:none}
+ #labSide{padding:9px}
+ #labGrid{grid-template-columns:55% 45%}
+ #labSlice{width:min(110px,22dvh)}
+ #labSlice span{display:none}
+ #labTop{padding:4px}
+}
+@container(max-width:865px){
+ #viewport.nxActive #nxModes:not([hidden]),#viewport.nxActive #layers :is(#zNerveMode,.cpFocus):not([hidden]){display:none!important}
+ #viewport.nxActive #layers #labMore{display:flex;font-size:13px;padding:0 9px;min-height:40px}
+ #viewport.nxActive #layers #labOpen{min-height:40px;padding:0 8px;font-size:13px}
+ #viewport.nxActive .bar :is(#layers,#controls){gap:4px}
+}
+@container(max-width:365px){
+ #viewport.nxActive #layers #labMore,#viewport.nxActive #layers #labOpen,#viewport.nxActive #layers #cpOpen{padding:0 5px;font-size:11px}
+ #viewport.nxActive #controls button,#viewport.nxActive .bar #layers .btn{min-width:32px;width:auto;padding-inline:5px}
+}
+@media(max-width:780px) and (min-height:521px){
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review) #scene{position:relative;--sheet:46%;padding-bottom:29px}
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review)[data-atlas-pane=guide] #scene>#viewport{opacity:1;visibility:visible;pointer-events:auto;height:calc(100% - var(--sheet) + 35px)}
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review)[data-atlas-pane=guide] #scene>#details{position:absolute;inset:auto 0 0 0;z-index:6;margin:0;height:var(--sheet);border-radius:20px 20px 0 0;padding-top:38px;box-shadow:0 -7px 22px #15143212;scroll-padding-top:42px}
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review):not([data-atlas-pane=guide]) #scene .sheetPull,
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review)[data-atlas-pane=guide] #scene .sheetGrip{display:flex;position:absolute;z-index:7;left:0;right:0;width:100%;align-items:center;justify-content:center;gap:10px;font-size:12px;font-weight:600;touch-action:none;margin:0;height:31px;border:0;color:var(--a);background:var(--surface);border-radius:16px 16px 0 0}
+ .sheetPull{bottom:0}
+ .sheetGrip{bottom:calc(var(--sheet) - 31px)}
+ #scene :is(.sheetGrip,.sheetPull):before{content:'';background:var(--border);width:46px;height:5px;border-radius:9px}
+ body.sheetFull #scene#scene{--sheet:92%}
+ body.sheetFull #scene .sheetGrip{font-size:0!important}
+ body.sheetFull #scene .sheetGrip:after{font-size:12px;content:'Свернуть'}
+}
+@media(prefers-reduced-motion:reduce){.faceMap path[data-g],#viewport canvas:first-of-type{transition:none}}
+.faceMap svg{height:clamp(170px,32dvh,310px);stroke:none}
+#labStage #labStamp{position:absolute;top:10px;left:10px;max-width:calc(100% - 78px);font-size:12px;padding:5px 8px;border-radius:8px;color:var(--ink);background:color-mix(in srgb,var(--surface) 92%,transparent);pointer-events:none}
+#labStatus{z-index:2}
+@media(max-width:780px) and (min-height:521px){
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review) #scene:not([hidden]){padding-bottom:0}
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review):not([data-atlas-pane=guide]) #scene>#viewport{height:calc(100% - 40px)!important}
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review)[data-atlas-pane=guide] #scene>#viewport{height:calc(100% - var(--sheet) - 8px)!important}
+ body.sheetFull[data-atlas-pane=guide] #scene>#viewport{visibility:hidden!important;pointer-events:none!important}
+ body.sheetFull #scene#scene{--sheet:100%}
+}
+@media(max-width:780px) and (min-height:521px) and (max-height:700px){
+ body:not(.welcoming,.reading,.exam,.paired,.solo,.case-review) #scene{--sheet:41%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .labFade{position:absolute;inset:auto;z-index:1;pointer-events:none;animation:labOut 180ms ease-out forwards}
+ @keyframes labOut{to{opacity:0}}
+}
