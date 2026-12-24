@@ -4624,12 +4624,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.0.2'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1502'
+const releaseVersion='15.0.3'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1503'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1502'
+const portableTemplateRevision='nx1503'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4810,7 +4810,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1502'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1503'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -4879,7 +4879,7 @@ function knownNewMistake(key){
  return Number(match[3])>=1&&Number(match[3])<=count
 }
 function atlasAuthors(){
- return '<div class="atlasByline"><strong>Авторы атласа</strong><span>Наталья Рафаиловна Карелина</span><span>Линард Юрьевич Артюх</span></div>'
+ return '<dl class="nxCredits atlasByline"><div><dt>Авторы учебно-методических материалов, положенных в основу атласа</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span></dd></div><div><dt>Авторы интерактивного атласа</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span>, <span>А. А. Лакаев</span></dd></div></dl>'
 }
 function openBookGuide(){
  modal('О пособии').innerHTML=atlasAuthors()+'<div class="bookGuide"><p>Автор учебно-методического пособия «Черепные нервы человека» — Линард Юрьевич Артюх.</p><h2>Как изучать черепные нервы</h2>'+

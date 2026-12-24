@@ -1889,16 +1889,20 @@ body.solo #details{display:none!important}
  .labFade{position:absolute;inset:auto;z-index:1;pointer-events:none;animation:labOut 180ms ease-out forwards}
  @keyframes labOut{to{opacity:0}}
 }
-</style><meta name="author" content="Наталья Рафаиловна Карелина, Линард Юрьевич Артюх">
+</style><meta name="author" content="Наталья Рафаиловна Карелина, Линард Юрьевич Артюх, А. А. Лакаев">
 <style>
-#welcome .homeAuthors{font-size:clamp(14px,1.22vw,17px);line-height:1.45;color:var(--ink);margin:0 0 clamp(12px,1.25vw,19px);text-wrap:balance}
-.homeAuthors strong{color:var(--a);font-weight:620;white-space:nowrap}
-#content .atlasByline{margin:0 0 16px;padding:12px 16px;background:var(--soft);border-radius:11px;color:var(--ink);font-size:15px;line-height:1.55}
-#content .atlasByline strong{display:block;color:var(--a);font-size:13px;font-weight:650;margin-bottom:4px}
-#content .atlasByline span{display:block}
+.nxCredits{display:grid;gap:10px;margin:0 0 16px;padding:0;line-height:1.35;color:var(--ink);text-align:left}
+.nxCredits dt{font:600 clamp(12px,1vw,14px)/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--a);text-wrap:pretty}
+.nxCredits dd{margin:2px 0 0;font:400 clamp(18px,1.58vw,23px)/1.28 var(--serif);letter-spacing:-.012em}
+.nxCredits dd span{white-space:nowrap}
+#content .atlasByline{background:var(--soft);border-radius:12px;padding:16px 18px;gap:13px}
+#content .atlasByline dd{font-size:19px}
+#content .atlasByline dt{font-size:13px}
 @media(max-width:620px){
- #welcome .homeAuthors{font-size:13px;margin:0 0 10px}
- #content .atlasByline{font-size:14px;padding:10px 12px}
+ .nxCredits{gap:7px;margin-bottom:12px}
+ .nxCredits dd,#content .atlasByline dd{font-size:clamp(15px,4.15vw,18px)}
+ .nxCredits dt{font-size:clamp(11.5px,3.15vw,13px)}
+ #content .atlasByline{padding:13px;gap:10px}
 }
 </style>
 </head>
@@ -1928,7 +1932,7 @@ body.solo #details{display:none!important}
       <div class="homeTitle">
         <p class="homeKicker"><span>I–XII</span> Интерактивный анатомический атлас</p>
         <h1 id="welcomeTitle" tabindex="-1">Черепные <em>нервы</em></h1>
-        <p class="homeAuthors">Авторы атласа — <strong>Н. Р. Карелина</strong> и <strong>Л. Ю. Артюх</strong></p>
+        <dl class="nxCredits homeAuthors"><div><dt>Авторы учебно-методических материалов</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span></dd></div><div><dt>Авторы интерактивного атласа</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span>, <span>А. А. Лакаев</span></dd></div></dl>
         <p class="homeLead">Выберите пару и проследите ход нерва: от ядер до ветвей и мышц. Для каждой пары есть 3D-модель, рисунки и задания.</p>
       </div>
       <figure class="homeFigure">
@@ -6580,12 +6584,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.0.2'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1502'
+const releaseVersion='15.0.3'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1503'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1502'
+const portableTemplateRevision='nx1503'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -6766,7 +6770,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1502'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1503'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -6835,7 +6839,7 @@ function knownNewMistake(key){
  return Number(match[3])>=1&&Number(match[3])<=count
 }
 function atlasAuthors(){
- return '<div class="atlasByline"><strong>Авторы атласа</strong><span>Наталья Рафаиловна Карелина</span><span>Линард Юрьевич Артюх</span></div>'
+ return '<dl class="nxCredits atlasByline"><div><dt>Авторы учебно-методических материалов, положенных в основу атласа</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span></dd></div><div><dt>Авторы интерактивного атласа</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span>, <span>А. А. Лакаев</span></dd></div></dl>'
 }
 function openBookGuide(){
  modal('О пособии').innerHTML=atlasAuthors()+'<div class="bookGuide"><p>Автор учебно-методического пособия «Черепные нервы человека» — Линард Юрьевич Артюх.</p><h2>Как изучать черепные нервы</h2>'+
