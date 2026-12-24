@@ -4624,12 +4624,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.0.1'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1501'
+const releaseVersion='15.0.2'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1502'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1501'
+const portableTemplateRevision='nx1502'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4810,7 +4810,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1501'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1502'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -4878,8 +4878,11 @@ function knownNewMistake(key){
  const kind=match[1]==='knowledge:q'?'tests':'cases', count=studyBankCounts[+match[2]-1]?.[kind]
  return Number(match[3])>=1&&Number(match[3])<=count
 }
+function atlasAuthors(){
+ return '<div class="atlasByline"><strong>Авторы атласа</strong><span>Наталья Рафаиловна Карелина</span><span>Линард Юрьевич Артюх</span></div>'
+}
 function openBookGuide(){
- modal('О пособии').innerHTML='<div class="bookGuide"><h2>Как изучать черепные нервы</h2>'+
+ modal('О пособии').innerHTML=atlasAuthors()+'<div class="bookGuide"><p>Автор учебно-методического пособия «Черепные нервы человека» — Линард Юрьевич Артюх.</p><h2>Как изучать черепные нервы</h2>'+
  '<p>Начните с одной пары: назовите её функции, а затем проследите ход нерва от места выхода до конечных ветвей. Отдельно запомните, что именно проводит каждое волокно и через какие отверстия проходит нерв.</p>'+
  '<p>Сначала ответьте на контрольные вопросы без подсказки. Затем решите тест и ситуационные задачи главы. Если ошиблись, прочитайте разбор и откройте связанный ориентир на 3D-модели.</p>'+
  '<p>В ситуационной задаче важно отличить поражение ядра, ствола и отдельной ветви. Тренажёр помогает разобрать этот принцип, но не предназначен для постановки диагноза.</p>'+
@@ -6134,7 +6137,7 @@ function go(m,n=exam?.before.n??selected,focus=null,initialView=null){
  updateStar()
 }
 function help(){
- modal('О приложении').innerHTML=`<p><b>Nervi XII</b> связывает 12 глав пособия «Черепные нервы человека» с интерактивной 3D-моделью.</p>
+ modal('О приложении').innerHTML=atlasAuthors()+`<p><b>Nervi XII</b> связывает 12 глав пособия «Черепные нервы человека» с интерактивной 3D-моделью.</p>
  <p>В «Нервах» кнопка «3D» переключает объёмное изображение и схему. На схеме видны дополнительные ветви и учебные пути волокон. В режиме «Череп» нажмите «Кости», чтобы выделить группу или посмотреть её отдельно. В «Слоях» можно показать дополнительные мышцы головы.</p>
  <p>На схеме золотистый цвет обозначает общий участок или нерв без выделенных ветвей. Отдельные ветви и части различаются по цвету. Цветные метки рядом с названиями повторяют цвета на модели. Остальные пары показаны приглушёнными голубыми линиями. Вращайте модель одним пальцем или левой кнопкой мыши. Меняйте масштаб двумя пальцами или колёсиком. Центр вращения остаётся на месте. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
  <p>Дважды нажмите на модель, чтобы увеличить масштаб. При максимальном приближении двойное нажатие вернёт исходный масштаб. Выбирайте пару над атласом. На телефоне переключайтесь между «Моделью» и «Разбором». На компьютере панель разбора можно свернуть. На телефоне язык названий, тема и избранное доступны в меню «Инструменты». На компьютере RU / LAT переключает названия. Через звезду можно сохранить ориентир и открыть избранное. В разделе «Экзамен» можно узнать нерв на 3D-модели, определить структуру на рисунке, пройти тест по паре или разобрать клиническую задачу.</p>

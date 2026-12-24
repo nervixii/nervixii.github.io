@@ -1889,7 +1889,19 @@ body.solo #details{display:none!important}
  .labFade{position:absolute;inset:auto;z-index:1;pointer-events:none;animation:labOut 180ms ease-out forwards}
  @keyframes labOut{to{opacity:0}}
 }
-</style></head>
+</style><meta name="author" content="Наталья Рафаиловна Карелина, Линард Юрьевич Артюх">
+<style>
+#welcome .homeAuthors{font-size:clamp(14px,1.22vw,17px);line-height:1.45;color:var(--ink);margin:0 0 clamp(12px,1.25vw,19px);text-wrap:balance}
+.homeAuthors strong{color:var(--a);font-weight:620;white-space:nowrap}
+#content .atlasByline{margin:0 0 16px;padding:12px 16px;background:var(--soft);border-radius:11px;color:var(--ink);font-size:15px;line-height:1.55}
+#content .atlasByline strong{display:block;color:var(--a);font-size:13px;font-weight:650;margin-bottom:4px}
+#content .atlasByline span{display:block}
+@media(max-width:620px){
+ #welcome .homeAuthors{font-size:13px;margin:0 0 10px}
+ #content .atlasByline{font-size:14px;padding:10px 12px}
+}
+</style>
+</head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgOTYgOTYiIHdpZHRoPSIzODQiIGhlaWdodD0iMzg0IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0ibmFtZSI+CiA8dGl0bGUgaWQ9Im5hbWUiPk5lcnZpIFhJSTwvdGl0bGU+CiA8ZGVmcz4KICA8bGluZWFyR3JhZGllbnQgaWQ9InZpb2xldCIgeDE9IjAiIHkxPSIwIiB4Mj0iLjgzIiB5Mj0iMSI+CiAgIDxzdG9wIHN0b3AtY29sb3I9IiM4MDU2ZWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0MDI2OTMiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxnIGlkPSJ0cnVuayI+CiAgIDxwYXRoIGQ9Ik00MyA4MUM0NCA2NyAzNCA2NCAzNCA1MUMzNCA0MCA0MyAzOSA0MyAyOEM0MyAxOSAzOSAxNiAzNCAxNE0zOSAzOVEzOSAyNyAyMSAyNE0zNCA1MlEzMiAzNyAxNSAzOE0zOCA2M1EzMSA1MSAxNSA1Mk00MiA3MVEzNCA2MyAyMiA2NU00MyA3OVEzNyA3NCAzMyA3NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iNC4zIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgPGcgZmlsbD0iY3VycmVudENvbG9yIj4KICAgIDxjaXJjbGUgY3g9IjM0IiBjeT0iMTQiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjIxIiBjeT0iMjQiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iMzgiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iNTIiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iNjUiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjMzIiBjeT0iNzYiIHI9IjQuMyIvPgogICA8L2c+CiAgPC9nPgogPC9kZWZzPgogPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjYiIGZpbGw9InVybCgjdmlvbGV0KSIvPgogPHVzZSB4bGluazpocmVmPSIjdHJ1bmsiIGNvbG9yPSIjZmZmIi8+CiA8dXNlIHhsaW5rOmhyZWY9IiN0cnVuayIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYgMCkgc2NhbGUoLTEgMSkiIGNvbG9yPSIjYzBmNGZjIi8+CiA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNNDggMzhDNDggNDQgNDMgNDcgNDMgNTJDNDMgNTYgNDggNTkgNDggNjRDNDggNTkgNTMgNTYgNTMgNTJDNTMgNDcgNDggNDQgNDggMzhaIi8+Cjwvc3ZnPgo=" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>
 <div id="chapterRail">
@@ -1916,6 +1928,7 @@ body.solo #details{display:none!important}
       <div class="homeTitle">
         <p class="homeKicker"><span>I–XII</span> Интерактивный анатомический атлас</p>
         <h1 id="welcomeTitle" tabindex="-1">Черепные <em>нервы</em></h1>
+        <p class="homeAuthors">Авторы атласа — <strong>Н. Р. Карелина</strong> и <strong>Л. Ю. Артюх</strong></p>
         <p class="homeLead">Выберите пару и проследите ход нерва: от ядер до ветвей и мышц. Для каждой пары есть 3D-модель, рисунки и задания.</p>
       </div>
       <figure class="homeFigure">
@@ -6567,12 +6580,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.0.1'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1501'
+const releaseVersion='15.0.2'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1502'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1501'
+const portableTemplateRevision='nx1502'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -6753,7 +6766,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1501'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1502'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -6821,8 +6834,11 @@ function knownNewMistake(key){
  const kind=match[1]==='knowledge:q'?'tests':'cases', count=studyBankCounts[+match[2]-1]?.[kind]
  return Number(match[3])>=1&&Number(match[3])<=count
 }
+function atlasAuthors(){
+ return '<div class="atlasByline"><strong>Авторы атласа</strong><span>Наталья Рафаиловна Карелина</span><span>Линард Юрьевич Артюх</span></div>'
+}
 function openBookGuide(){
- modal('О пособии').innerHTML='<div class="bookGuide"><h2>Как изучать черепные нервы</h2>'+
+ modal('О пособии').innerHTML=atlasAuthors()+'<div class="bookGuide"><p>Автор учебно-методического пособия «Черепные нервы человека» — Линард Юрьевич Артюх.</p><h2>Как изучать черепные нервы</h2>'+
  '<p>Начните с одной пары: назовите её функции, а затем проследите ход нерва от места выхода до конечных ветвей. Отдельно запомните, что именно проводит каждое волокно и через какие отверстия проходит нерв.</p>'+
  '<p>Сначала ответьте на контрольные вопросы без подсказки. Затем решите тест и ситуационные задачи главы. Если ошиблись, прочитайте разбор и откройте связанный ориентир на 3D-модели.</p>'+
  '<p>В ситуационной задаче важно отличить поражение ядра, ствола и отдельной ветви. Тренажёр помогает разобрать этот принцип, но не предназначен для постановки диагноза.</p>'+
@@ -8077,7 +8093,7 @@ function go(m,n=exam?.before.n??selected,focus=null,initialView=null){
  updateStar()
 }
 function help(){
- modal('О приложении').innerHTML=`<p><b>Nervi XII</b> связывает 12 глав пособия «Черепные нервы человека» с интерактивной 3D-моделью.</p>
+ modal('О приложении').innerHTML=atlasAuthors()+`<p><b>Nervi XII</b> связывает 12 глав пособия «Черепные нервы человека» с интерактивной 3D-моделью.</p>
  <p>В «Нервах» кнопка «3D» переключает объёмное изображение и схему. На схеме видны дополнительные ветви и учебные пути волокон. В режиме «Череп» нажмите «Кости», чтобы выделить группу или посмотреть её отдельно. В «Слоях» можно показать дополнительные мышцы головы.</p>
  <p>На схеме золотистый цвет обозначает общий участок или нерв без выделенных ветвей. Отдельные ветви и части различаются по цвету. Цветные метки рядом с названиями повторяют цвета на модели. Остальные пары показаны приглушёнными голубыми линиями. Вращайте модель одним пальцем или левой кнопкой мыши. Меняйте масштаб двумя пальцами или колёсиком. Центр вращения остаётся на месте. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
  <p>Дважды нажмите на модель, чтобы увеличить масштаб. При максимальном приближении двойное нажатие вернёт исходный масштаб. Выбирайте пару над атласом. На телефоне переключайтесь между «Моделью» и «Разбором». На компьютере панель разбора можно свернуть. На телефоне язык названий, тема и избранное доступны в меню «Инструменты». На компьютере RU / LAT переключает названия. Через звезду можно сохранить ориентир и открыть избранное. В разделе «Экзамен» можно узнать нерв на 3D-модели, определить структуру на рисунке, пройти тест по паре или разобрать клиническую задачу.</p>
