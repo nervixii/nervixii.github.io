@@ -1,5 +1,5 @@
-const version='15.0.3',root=new URL(self.registration.scope)
-const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-nx1503'
+const version='15.1.0',root=new URL(self.registration.scope)
+const prefix='nervi-xii:'+root.pathname+':',key=prefix+version+'-nx1510'
 const core=['atlas.webmanifest','icon-180.png','icon-192.png','icon-512.png','./','index.html','app.js','atlas.css','nervi.svg','study-bank.js']
 const here=file=>new URL(file,root).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -47,7 +47,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  }
 })()))
 self.addEventListener('message',e=>{
- if(e.data==='version')e.ports[0]?.postMessage(version+'-nx1503')
+ if(e.data==='version')e.ports[0]?.postMessage(version+'-nx1510')
  if(e.data==='installed-offline')e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name!==key&&(name.startsWith(prefix)||root.pathname==='/'&&name==='nervi-xii-24'))await caches.delete(name)
  })())

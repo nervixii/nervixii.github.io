@@ -1905,6 +1905,83 @@ body.solo #details{display:none!important}
  #content .atlasByline{padding:13px;gap:10px}
 }
 </style>
+<style>
+#nxNoteLayer,#nxNoteLayer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#nxLeader{fill:none;stroke:var(--a);stroke-width:1.75;filter:drop-shadow(0 0 1px var(--surface))}
+#nxLandmark{position:absolute;top:0;left:0;max-width:min(212px,42%);padding:7px 10px;font:600 14px/1.26 system-ui,sans-serif;letter-spacing:-.012em;overflow-wrap:anywhere;box-shadow:0 2px 6px #10103412;background:var(--surface);color:var(--ink);border-radius:8px;border-left:3px solid var(--a);text-align:left}
+#cpDialog #nxLabels,#cpDialog #nxPractice{position:absolute;font-size:13px;font-weight:600;min-height:40px;padding:0 10px}
+#cpDialog #nxLabels{right:12px;top:12px;gap:6px}
+#cpDialog #nxLabels svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+#cpDialog #nxLabels[aria-pressed=true]{color:var(--a);background:var(--soft);border-color:var(--a)}
+#cpDialog #nxPractice{left:10px;bottom:10px;background:var(--action);color:var(--on-action);border:0}
+#cpDialog #flowTools button{min-height:40px}
+#cpDialog.labTesting :is(#nxPractice,#nxLabels,#nxNoteLayer),#cpDialog #nxNoteLayer[hidden]{display:none}
+#cpDialog.nxAssemble #cpTop::before{content:'Собрать путь'}
+#cpDialog.nxAssemble #cpClose{order:3;flex:none}
+#cpDialog.nxAssemble .nxReturn{margin-left:auto;font-weight:600;color:var(--a);font-size:14px}
+#cpDialog.nxAssemble #labQuestion{padding:22px;overscroll-behavior:contain;border-left:1px solid var(--border);line-height:1.4;min-width:0;overflow-wrap:anywhere}
+#cpDialog.nxAssemble #labQuestion small{font-size:14px;line-height:1.32;display:block}
+#cpDialog.nxAssemble #labQuestion h3{font:400 25px/1.12 var(--serif);margin:7px 0 10px;letter-spacing:-.02em;color:var(--ink)}
+#cpDialog.nxAssemble #labQuestion h3:focus{outline:none}
+.nxTrack{display:flex;gap:5px;margin:17px 0 10px}
+.nxTrack b{height:5px;flex:1;background:var(--border);border-radius:5px}
+.nxTrack .hit{background:var(--good)}
+.nxTrack .miss{background:var(--error)}
+.nxTrack .now{background:var(--a)}
+.nxCounter,.nxWrong{font-size:13px;color:var(--dim)}
+.nxBefore{margin:8px 0 16px;font-size:14px;color:var(--dim)}
+#cpDialog.nxAssemble #labQuestion .labOptions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;counter-reset:option}
+#cpDialog.nxAssemble #labQuestion .labOptions button,#cpDialog.nxAssemble #labQuestion .nxReview{text-align:left;justify-content:flex-start;gap:10px;font-size:15px;margin:0;padding:10px;min-height:46px}
+#cpDialog.nxAssemble #labQuestion .labOptions button::before,.nxReview b{counter-increment:option;content:counter(option,upper-alpha);display:grid;place-items:center;flex:none;width:26px;height:26px;color:var(--a);background:var(--soft);border-radius:50%;font:600 13px/1 system-ui}
+#cpDialog.nxAssemble #labQuestion .nxReview{border-radius:0;border-width:0 0 1px}
+#cpDialog.nxAssemble #labQuestion .labFeedback{font-size:15px;margin-bottom:16px}
+.nxAssemble .labFeedback strong{display:block;font-size:17px;margin-bottom:6px}
+.nxGood{color:var(--good)}
+.nxWrong{margin-top:8px}
+#cpDialog.nxAssemble .nxFix,#cpDialog.nxAssemble .nxFix b{color:var(--error)}
+#cpDialog button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+#paper .chapterTrainingLinks #nxTraining{grid-column:1/-1;color:var(--a);min-height:44px}
+#paper .chapterTrainingLinks #nxTraining span{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+@media(max-width:760px),(max-height:540px){
+ #cpDialog #nxLabels{top:6px;right:6px}
+ #cpDialog #nxPractice{bottom:6px;left:6px}
+ #cpDialog #flowTools{bottom:6px;right:6px;gap:4px}
+ #cpDialog #flowTools button,#cpDialog #nxPractice,#cpDialog #nxLabels{font-size:13px;padding:0 8px;min-height:40px}
+ #cpDialog #nxLandmark{font-size:13px;padding:6px 8px}
+ #cpDialog.nxAssemble #labQuestion{padding:12px 14px;border:0}
+ #cpDialog.nxAssemble #labQuestion h3{font-size:21px;margin:4px 0}
+ .nxTrack{margin:9px 0 6px}
+ .nxBefore{margin:4px 0 10px;font-size:13px}
+ #cpDialog.nxAssemble #labQuestion .labOptions button{font-size:14px;min-height:44px;padding:7px 9px}
+ #cpDialog.nxAssemble #labQuestion .labOptions{gap:5px}
+ #cpDialog.nxAssemble #labQuestion .labFeedback{font-size:14px;margin:8px 0}
+ #cpDialog.nxAssemble #cpTop::before{font-size:14px}
+}
+@media(max-width:359px),(max-height:540px) and (max-width:650px){
+ #cpDialog #flowTools button,#cpDialog #nxPractice,#cpDialog #nxLabels{padding-inline:6px;font-size:12px}
+ #cpDialog #nxLabels span{display:none}
+ #cpDialog #nxLabels{width:40px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:565px) and (min-height:440px){
+ #cpDialog.nxAssemble[open]{grid-template-rows:auto minmax(0,1fr) clamp(285px,calc(28dvh + 155px),385px)}
+}
+@media(max-height:680px) and (max-width:565px){
+ #cpDialog.nxAssemble #labQuestion{padding:9px 10px}
+ #cpDialog.nxAssemble #labQuestion small{font-size:13px}
+ #cpDialog.nxAssemble #labQuestion h3{font-size:19px}
+ #cpDialog.nxAssemble #labQuestion .labOptions button{font-size:13px;padding:5px 8px;line-height:1.18}
+ #cpDialog.nxAssemble #labQuestion .nxBefore{margin:2px 0 6px}
+ .nxTrack{margin:6px 0}
+}
+#cpView{container-type:size}
+@container (height < 330px) and (width < 490px) {
+ #cpDialog #nxLabels span{display:none}
+ #cpDialog #nxLabels{width:40px}
+ #cpDialog #cpSides button{width:36px;font-size:0;padding:0}
+ #cpDialog #cpSides button::after{content:attr(data-short);font-size:14px}
+ #cpDialog #nxLandmark{font-size:12px;max-width:51%;padding:5px 7px}
+}
+</style>
 </head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgOTYgOTYiIHdpZHRoPSIzODQiIGhlaWdodD0iMzg0IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0ibmFtZSI+CiA8dGl0bGUgaWQ9Im5hbWUiPk5lcnZpIFhJSTwvdGl0bGU+CiA8ZGVmcz4KICA8bGluZWFyR3JhZGllbnQgaWQ9InZpb2xldCIgeDE9IjAiIHkxPSIwIiB4Mj0iLjgzIiB5Mj0iMSI+CiAgIDxzdG9wIHN0b3AtY29sb3I9IiM4MDU2ZWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0MDI2OTMiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxnIGlkPSJ0cnVuayI+CiAgIDxwYXRoIGQ9Ik00MyA4MUM0NCA2NyAzNCA2NCAzNCA1MUMzNCA0MCA0MyAzOSA0MyAyOEM0MyAxOSAzOSAxNiAzNCAxNE0zOSAzOVEzOSAyNyAyMSAyNE0zNCA1MlEzMiAzNyAxNSAzOE0zOCA2M1EzMSA1MSAxNSA1Mk00MiA3MVEzNCA2MyAyMiA2NU00MyA3OVEzNyA3NCAzMyA3NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iNC4zIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgPGcgZmlsbD0iY3VycmVudENvbG9yIj4KICAgIDxjaXJjbGUgY3g9IjM0IiBjeT0iMTQiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjIxIiBjeT0iMjQiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iMzgiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iNTIiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iNjUiIHI9IjQuMyIvPjxjaXJjbGUgY3g9IjMzIiBjeT0iNzYiIHI9IjQuMyIvPgogICA8L2c+CiAgPC9nPgogPC9kZWZzPgogPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjYiIGZpbGw9InVybCgjdmlvbGV0KSIvPgogPHVzZSB4bGluazpocmVmPSIjdHJ1bmsiIGNvbG9yPSIjZmZmIi8+CiA8dXNlIHhsaW5rOmhyZWY9IiN0cnVuayIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTYgMCkgc2NhbGUoLTEgMSkiIGNvbG9yPSIjYzBmNGZjIi8+CiA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNNDggMzhDNDggNDQgNDMgNDcgNDMgNTJDNDMgNTYgNDggNTkgNDggNjRDNDggNTkgNTMgNTYgNTMgNTJDNTMgNDcgNDggNDQgNDggMzhaIi8+Cjwvc3ZnPgo=" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>
@@ -3595,12 +3672,13 @@ function anatomy(ctx,W,H,cam){
 // Reuse a projection only at the exact same camera and pixel grid.
 let backdrop,backKey='',cachedView
 function sceneSurface(ctx,W,H,cam,dpr){
- if(sceneGPU()||!hasScene()){
+ if((!cam.course&&sceneGPU())||!hasScene()){
   backKey=''
   anatomy(ctx,W,H,cam)
   return
  }
- const key=[W,H,dpr,resolution,cam.m,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
+ const course=cam.course
+ const key=[course?[course.n,course.k,course.side]:'main',W,H,dpr,resolution,cam.m,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
   detailIndex,neckLevel,neckIndex,focused,orbitalView(),stemView(),
   study==='base'?[skullWhole,skullJaw,skullOrbits,boneView]:false,headContext,zReal(),nxMode,step,pickedGroup,only,
   alpha[0],alpha[1],eyeLayer(),alpha[3],alpha[4],alpha[5],geometryVersion].join('|')
@@ -5091,6 +5169,135 @@ function cpLimits(){
  plus.disabled=cp.zoom>=5
  minus.disabled=cp.zoom<=.65
 }
+// Attach a single accessible callout to the projected landmark. Avoid covering the
+// course, the numbered stops and the camera controls, even after rotation.
+function courseCallout(W,H){
+ const d=$('cpDialog'),layer=$('nxNoteLayer'),label=$('nxLandmark'),toggle=$('nxLabels')
+ const mark=cp.marks[cp.i]
+ if(!mark||toggle.getAttribute('aria-pressed')!=='true'||cp.flow||d.classList.contains('labTesting')||H<205||W<248){
+  layer.hidden=true;return
+ }
+ const [x,y]=mark
+ if(x<12||x>W-12||y<12||y>H-12){layer.hidden=true;return}
+ const name=cp.r.path[cp.i].name
+ if(label.textContent!==name)label.textContent=name
+ layer.hidden=false
+ const w=label.offsetWidth,h=label.offsetHeight
+ const frame=$('cpView').getBoundingClientRect()
+ const blocks=['cpZoom','cpSides','nxLabels','nxPractice','flowTools'].map(id=>{
+  const r=$(id).getBoundingClientRect()
+  return [r.left-frame.left,r.top-frame.top,r.width,r.height]
+ })
+ let best=null,score=Infinity
+ const gap=W<490?9:18
+ const options=[[gap,62],[W-w-gap,62],[gap,H-h-62],[W-w-gap,H-h-62],
+  [gap,(H-h)/2],[W-w-gap,(H-h)/2],[(W-w)/2,H-h-62],[(W-w)/2,62],[(W-w)/2,gap]]
+ if(H<330&&W<490)options.unshift([Math.round((blocks[1][0]+blocks[1][2]+blocks[2][0]-w)/2),gap])
+ // Extra fallbacks for long labels or a nearly vertical course.
+ for(const f of [.25,.75,.4,.6,.15,.85]){
+  const t=54+f*(H-h-108)
+  options.push([gap,t],[W-w-62,t],[(W-w)/2,t],[W-w-gap,t])
+ }
+ const linePts=cp.line.filter((_,i)=>!(i%4)).map(cp.project)
+ for(let j=0;j<options.length;j++){
+  if(j===9&&score<145)break
+  const [l,t]=options[j],r=l+w,b=t+h
+  if(t<gap||b>H-gap||l<gap-1||blocks.some(([a,c,u,v])=>l<a+u+6&&r>a-6&&t<c+v+6&&b>c-6))continue
+  if(cp.marks.some(([u,v])=>u>l-16&&u<r+16&&v>t-16&&v<b+16))continue
+  if(linePts.some(([u,v])=>u>l-5&&u<r+5&&v>t-5&&v<b+5))continue
+  const u=min(r,max(l,x)),v=min(b,max(t,y)),length=Math.hypot(u-x,v-y)
+  if(length<30)continue
+  const dx=(u-x)/length,dy=(v-y)/length
+  let cost=length*.55+Math.abs(length-min(120,W*.31))*.45+j*2+(j>=9?120:0)
+  for(const [a,c] of cp.marks){
+   const f=(a-x)*dx+(c-y)*dy
+   if(f>14&&f<length&&abs((a-x)*dy-(c-y)*dx)<12)cost+=160
+  }
+  if(cost<score){score=cost;best={l,t,u,v,dx,dy}}
+ }
+ if(!best){layer.hidden=true;return}
+ const {l,t,u,v,dx,dy}=best
+ label.style.transform='translate('+l+'px,'+t+'px)'
+ $('nxLeader').setAttribute('d','M'+(x+14*dx)+' '+(y+14*dy)+'L'+u+' '+v)
+}
+function courseQuiz(){
+ const d=$('cpDialog')
+ if(!cp||d.classList.contains('labTesting'))return
+ flowEnd()
+ const {r,n,k,i:origin}=cp,path=r.path,all=path.map((_,i)=>i)
+ const q=document.createElement('section')
+ q.id='labQuestion';q.setAttribute('aria-label','Собрать путь')
+ d.classList.add('labTesting','nxAssemble')
+ d.append(q)
+ $('nxNoteLayer').hidden=true
+ let items=all,at=0,answers=[],locked=false
+ function clean(){
+  d.removeEventListener('close',clean)
+  d.classList.remove('labTesting','nxAssemble')
+  q.remove();back.remove()
+  if(cp)delete cp.assembling
+  d.setAttribute('aria-label','Ход нервов и ветвей')
+ }
+ d.addEventListener('close',clean)
+ d.setAttribute('aria-label','Собрать путь')
+ const back=button($('cpTop'),'К разбору',()=>leave(origin),'','nxReturn')
+ function leave(i){
+  clean();cpStep(i);$('nxPractice').focus({preventScroll:true})
+ }
+ function progress(){
+  return '<div class="nxTrack" aria-hidden="true">'+items.map((i,j)=>'<b class="'+(j<answers.length?(answers[j].ok?'hit':'miss'):j===at?'now':'')+'"></b>').join('')+'</div>'
+ }
+ function ask(){
+  locked=false
+  const i=items[at]
+  cp.assembling={i,reveal:false}
+  cpStep(i)
+  const choices=shuffled([i,...shuffled(all.filter(j=>j!==i)).slice(0,2)])
+  const title=i?'Какой ориентир следующий?':'Где начинается этот путь?'
+  q.innerHTML='<small>'+roman[n]+' пара · '+html(r.title)+'</small>'+progress()+
+    '<div class="nxCounter">Этап '+(i+1)+' из '+path.length+(items!==all?' · Работа над ошибками':'')+'</div>'+
+    '<h3 tabindex="-1">'+title+'</h3><div class="nxBefore">'+(i?'После ориентира «'+html(path[i-1].name)+'»':'Выберите первую точку разбора.')+'</div>'+
+    '<div class="labOptions"></div><div class="labFeedback" role="status"></div>'
+  const group=q.querySelector('.labOptions')
+  for(const j of choices){
+   button(group,html(path[j].name),()=>answer(j),'','btn',path[j].name)
+  }
+  q.scrollTop=0;q.querySelector('h3').focus({preventScroll:true})
+ }
+ function answer(j){
+  if(locked)return
+  locked=true
+  const i=items[at],ok=j===i
+  answers.push({i,ok})
+  cp.assembling.reveal=true;cpQueue()
+  q.querySelector('.nxTrack').outerHTML=progress()
+  q.querySelector('h3').textContent=ok?'Верно':'Правильный ответ'
+  q.querySelector('.nxBefore').remove()
+  q.querySelector('.labOptions').remove()
+  const msg=q.querySelector('.labFeedback')
+  msg.innerHTML='<strong class="'+(ok?'nxGood':'nxFix')+'">'+html(path[i].name)+'</strong><div>'+html(cpRead(path[i].info))+'</div>'
+  if(!ok)msg.insertAdjacentHTML('beforeend','<div class="nxWrong">Ваш ответ — '+html(path[j].name)+'</div>')
+  const next=button(q,at+1===items.length?'Итоги':'Следующий этап',()=>{at++;if(at===items.length)finish();else ask()},'','btn mainAction')
+  q.scrollTop=0;next.focus({preventScroll:true})
+ }
+ function finish(){
+  const missed=answers.filter(a=>!a.ok).map(a=>a.i)
+  delete cp.assembling;cpStep(path.length-1)
+  q.innerHTML='<small>'+roman[n]+' пара · '+html(r.title)+'</small>'+progress()+
+    '<h3 tabindex="-1">Верно '+(items.length-missed.length)+' из '+items.length+'</h3>'
+  if(missed.length)button(q,'Повторить ошибки',()=>{items=missed;at=0;answers=[];ask()},'','btn mainAction')
+  button(q,'Собрать заново',()=>{items=all;at=0;answers=[];ask()},'',missed.length?'btn':'btn mainAction')
+  if(cPaths[n].length>1)button(q,'Следующий путь',()=>{clean();cpSet(n,(k+1)%cPaths[n].length);$('nxPractice').focus()},'','btn')
+  q.insertAdjacentHTML('beforeend','<div class="nxBefore">Откройте любой этап для разбора</div>')
+  path.forEach((s,i)=>{
+   const b=button(q,'<b>'+(i+1)+'</b><span>'+html(s.name)+'</span>',()=>leave(i),'','nxReview',s.name)
+   if(missed.includes(i)){b.classList.add('nxFix');b.firstChild.textContent='×';b.setAttribute('aria-label','Ошибка · '+s.name)}
+  })
+  q.scrollTop=0;q.querySelector('h3').focus({preventScroll:true})
+ }
+ ask()
+}
+
 function cpInit(){
  const dialog=document.createElement('dialog');dialog.id='cpDialog'
  dialog.setAttribute('aria-label','Ход нервов и ветвей')
@@ -5098,9 +5305,11 @@ function cpInit(){
  <div id="cpTop"><strong>Ход ветвей</strong><select id="cpPair" aria-label="Пара черепных нервов"></select><button id="cpClose" aria-label="Закрыть">×</button></div>
  <div id="cpView">
   <canvas id="cpScene" tabindex="0" aria-label="Вращаемая учебная схема. Стрелки поворачивают модель, плюс и минус меняют масштаб."></canvas>
-  <div id="cpSides"><button>Слева</button><button>Справа</button></div>
+  <div id="cpSides"><button aria-label="Слева" data-short="Л">Слева</button><button aria-label="Справа" data-short="П">Справа</button></div>
   <div id="cpZoom"><button title="Приблизить" aria-label="Приблизить">+</button><button title="Отдалить" aria-label="Отдалить">−</button><button title="Исходный ракурс" aria-label="Исходный ракурс">↺</button></div>
-  <div id="cpKey">Учебная схема · 3D</div>
+  <div id="nxNoteLayer" aria-hidden="true" hidden><svg><path id="nxLeader"/></svg><span id="nxLandmark"></span></div>
+  <button id="nxLabels" aria-label="Подпись ориентира" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="17" r="3"/><path d="M7 15l6-8h9M14 11h8"/></svg><span>Подпись</span></button>
+  <button id="nxPractice">Собрать путь</button>
   <canvas id="flowPlane" aria-hidden="true"></canvas>
   <div id="flowTools"><button id="pulse">Импульс</button><button id="injury">Поражение</button></div>
   <div id="flowInfo" role="status" hidden></div>
@@ -5117,6 +5326,8 @@ function cpInit(){
  $('cpPair').replaceChildren(...book.map((b,i)=>new Option(roman[i]+' · '+b.name,i)))
  $('cpPair').onchange=e=>cpSet(+e.target.value,0)
  $('cpSelect').onchange=e=>cpSet(cp.n,+e.target.value)
+ $('nxPractice').onclick=courseQuiz
+ $('nxLabels').onclick=()=>{const t=$('nxLabels');t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');cpQueue()}
  $('cpClose').onclick=()=>dialog.close()
  $('cpPrev').onclick=()=>cpStep(cp.i-1)
  $('cpNext').onclick=()=>cpStep(cp.i+1)
@@ -5249,7 +5460,7 @@ function cpSet(n,k,i=0){
  $('cpPair').value=n
  $('cpSelect').replaceChildren(...cPaths[n].map((p,j)=>new Option(p.title,j)))
  $('cpSelect').value=k;$('cpTitle').textContent=r.title
- $('cpLatin').textContent=r.lat
+ $('cpLatin').textContent=r.lat+' · Учебная схема 3D'
  $('cpChoose').firstElementChild.textContent=cPaths[n].length===1?'Ход нерва':'Выберите путь · '+cPaths[n].length
  ;[...$('cpSides').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===side))
  cpStep(i)
@@ -5289,7 +5500,7 @@ function cpDraw(){
  if(c.width!==Math.round(W*res)||c.height!==Math.round(H*res)){c.width=Math.round(W*res);c.height=Math.round(H*res)}
  const ctx=c.getContext('2d')
  ctx.setTransform(c.width/W,0,0,c.height/H,0,0);ctx.clearRect(0,0,W,H)
- const ca=cos(cp.yaw),sa=sin(cp.yaw),ct=cos(cp.pitch),st=sin(cp.pitch),margin=H<280?22:62
+ const ca=cos(cp.yaw),sa=sin(cp.yaw),ct=cos(cp.pitch),st=sin(cp.pitch),margin=H<330&&!$('cpDialog').classList.contains('labTesting')?min(118,H*.48):H<280?22:62
  const m=cp.zoom*max(.4,min((W-(W<490?62:100))/(cp.loop?113:cp.span),(H-margin-24)/cp.span))
  const pivot=cp.pivot,cx=W/2,cy=H/2
  function project([x,y,z]){
@@ -5299,20 +5510,25 @@ function cpDraw(){
  }
  const old=[bonePlane,muscleHitMap]
  try{
-  cp.painting=true;anatomy(ctx,W,H,{ca,sa,ct,st,m,pivot,centerX:cx,centerY:cy,course:cp})
+  cp.painting=true;sceneSurface(ctx,W,H,{ca,sa,ct,st,m,pivot,centerX:cx,centerY:cy,course:cp},res)
   bonePlane=null
   const fibres=beginFibres(W,H,m,project,ctx)
-  const {line,r,i,ids}=cp
+  const {line:full,r,i,ids}=cp
+  const line=cp.assembling?full.slice(0,ids[i]+1):full
   const a=ids[max(0,i-1)],b=ids[max(1,i)]
   ctx.save();ctx.lineJoin='round';ctx.lineCap='round'
   ctx.beginPath();line.forEach((v,j)=>{const [x,y]=project(v);if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)})
   ctx.lineWidth=max(3,min(11,2+m*1.65));ctx.strokeStyle='#241c2a94';ctx.stroke()
-  fibres.paint(line,r.tone,.86,false)
-  fibres.paint(line.slice(a,b+1),r.tone,1,true)
+  if(line.length>1){
+   fibres.paint(line,r.tone,.86,false)
+   fibres.paint(line.slice(a,b+1),r.tone,1,true)
+  }
   ctx.shadowBlur=3;ctx.shadowColor='#21203b66';ctx.shadowOffsetY=1
   fibres.finish()
   ctx.restore()
   cp.marks=cp.stops.map(project);cp.project=project;flowPaint()
+  if(cp.assembling)cp.marks=cp.marks.slice(0,i+1)
+  courseCallout(W,H)
   ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
   const order=cp.marks.map((_,j)=>j).filter(j=>j!==i).concat(i)
   for(const j of order){
@@ -5321,7 +5537,7 @@ function cpDraw(){
    const R=on?13:near?4:9
    ctx.beginPath();ctx.arc(x,y,R,0,pi*2);ctx.fillStyle=on?'#5c39c7':'#22203b';ctx.fill()
    ctx.strokeStyle=on?'#fff':r.tone;ctx.lineWidth=on?2.5:1.6;ctx.stroke()
-   if(!near){ctx.fillStyle='white';ctx.fillText(String(j+1),x,y+.4)}
+   if(!near){ctx.fillStyle='white';ctx.fillText(on&&cp.assembling&&!cp.assembling.reveal?'?':String(j+1),x,y+.4)}
   }
   ctx.restore()
  }finally{cp.painting=false;[bonePlane,muscleHitMap]=old}
@@ -6584,12 +6800,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.0.3'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1503'
+const releaseVersion='15.1.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1510'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1503'
+const portableTemplateRevision='nx1510'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -6770,7 +6986,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1503'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1510'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -6870,6 +7086,11 @@ function chapterTrainingLinks(el,n,inBook){
   const count=length+' '+(kind==='tests'?'вопросов':length===2||length===3?'задачи':'задач')
   const label=title[i]
   button(tools,'<span>'+label+'<small>'+count+'</small></span>',()=>startTraining(kind,n),i?'cases':'check','btn',label+' · '+count)
+ }
+ if(!inBook){
+  const count=cPaths[n].length
+  const noun=count===1?'путь':count>1&&count<5?'пути':'путей'
+  button(tools,'<span>Собрать путь<small>'+count+' '+noun+' в 3D</small></span>',()=>{cpOpen(n,0);courseQuiz()},'cube','btn','Собрать путь').id='nxTraining'
  }
  section.append(tools)
  el.append(section)
@@ -8102,6 +8323,7 @@ function help(){
  <p>На схеме золотистый цвет обозначает общий участок или нерв без выделенных ветвей. Отдельные ветви и части различаются по цвету. Цветные метки рядом с названиями повторяют цвета на модели. Остальные пары показаны приглушёнными голубыми линиями. Вращайте модель одним пальцем или левой кнопкой мыши. Меняйте масштаб двумя пальцами или колёсиком. Центр вращения остаётся на месте. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
  <p>Дважды нажмите на модель, чтобы увеличить масштаб. При максимальном приближении двойное нажатие вернёт исходный масштаб. Выбирайте пару над атласом. На телефоне переключайтесь между «Моделью» и «Разбором». На компьютере панель разбора можно свернуть. На телефоне язык названий, тема и избранное доступны в меню «Инструменты». На компьютере RU / LAT переключает названия. Через звезду можно сохранить ориентир и открыть избранное. В разделе «Экзамен» можно узнать нерв на 3D-модели, определить структуру на рисунке, пройти тест по паре или разобрать клиническую задачу.</p>
  <p>В меню «Слои» регулируйте прозрачность, включайте одну или обе стороны. «Изолировать» скрывает остальные пары. Для возврата к обычному виду снова нажмите соответствующую кнопку.</p>
+ <p>В «Ходе ветвей» включите подпись, чтобы связать название с точкой на модели. Нажмите «Собрать путь» и определите каждый ориентир по порядку. Этапы идут в порядке разбора, который может отличаться от направления проведения импульса. В конце можно повторить ошибки или открыть этап на схеме.</p>
  <p>В разделе «Вопросы» можно открыть ответ под каждым вопросом. Отметки хранятся в этом браузере, если разрешено локальное хранение.</p>
  <p><b>Анатомические ориентиры</b></p>
  <p>Цветные точки на ветвях обозначают узлы. Их размер увеличен для наглядности. Показаны отдельные пути волокон, в том числе в составе других нервов.</p>
@@ -8159,6 +8381,7 @@ function labMenu(){
  menuCard(el,'Ядра и центры','Ствол мозга и верхние шейные сегменты','book',()=>labOpen(4))
  menuCard(el,'Чувствительность лица','Выберите территорию V₁, V₂ или V₃','pic',()=>faceMap(selected===4?stepGroup(step)||1:1))
  menuCard(el,'Импульс и поражение','Направление проведения и выпадение функции','cases',()=>{$('modal').close();cpOpen(selected);flowToggle('pulse')})
+ menuCard(el,'Собрать путь','Восстановите ход выбранной ветви на 3D-модели','check',()=>{$('modal').close();cpOpen(selected);courseQuiz()})
  menuCard(el,'Экзамен по ориентирам','Определите отмеченную структуру на модели','check',labQuiz)
  menuCard(el,'Как построены модели','Данные, учебные схемы и ограничения','info',labAbout)
 }
@@ -8218,6 +8441,7 @@ function flowMessage(){
  }
 }
 function flowToggle(kind){
+ cpQueue()
  const same=cp.flow===kind
  flowEnd()
  if(same)return

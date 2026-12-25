@@ -29,6 +29,83 @@ body{margin:0;background:var(--bg);color:#eff5fb;font:16px/1.48 -apple-system,Bl
  #content .atlasByline{padding:13px;gap:10px}
 }
 </style>
+<style>
+#nxNoteLayer,#nxNoteLayer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#nxLeader{fill:none;stroke:var(--a);stroke-width:1.75;filter:drop-shadow(0 0 1px var(--surface))}
+#nxLandmark{position:absolute;top:0;left:0;max-width:min(212px,42%);padding:7px 10px;font:600 14px/1.26 system-ui,sans-serif;letter-spacing:-.012em;overflow-wrap:anywhere;box-shadow:0 2px 6px #10103412;background:var(--surface);color:var(--ink);border-radius:8px;border-left:3px solid var(--a);text-align:left}
+#cpDialog #nxLabels,#cpDialog #nxPractice{position:absolute;font-size:13px;font-weight:600;min-height:40px;padding:0 10px}
+#cpDialog #nxLabels{right:12px;top:12px;gap:6px}
+#cpDialog #nxLabels svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+#cpDialog #nxLabels[aria-pressed=true]{color:var(--a);background:var(--soft);border-color:var(--a)}
+#cpDialog #nxPractice{left:10px;bottom:10px;background:var(--action);color:var(--on-action);border:0}
+#cpDialog #flowTools button{min-height:40px}
+#cpDialog.labTesting :is(#nxPractice,#nxLabels,#nxNoteLayer),#cpDialog #nxNoteLayer[hidden]{display:none}
+#cpDialog.nxAssemble #cpTop::before{content:'Собрать путь'}
+#cpDialog.nxAssemble #cpClose{order:3;flex:none}
+#cpDialog.nxAssemble .nxReturn{margin-left:auto;font-weight:600;color:var(--a);font-size:14px}
+#cpDialog.nxAssemble #labQuestion{padding:22px;overscroll-behavior:contain;border-left:1px solid var(--border);line-height:1.4;min-width:0;overflow-wrap:anywhere}
+#cpDialog.nxAssemble #labQuestion small{font-size:14px;line-height:1.32;display:block}
+#cpDialog.nxAssemble #labQuestion h3{font:400 25px/1.12 var(--serif);margin:7px 0 10px;letter-spacing:-.02em;color:var(--ink)}
+#cpDialog.nxAssemble #labQuestion h3:focus{outline:none}
+.nxTrack{display:flex;gap:5px;margin:17px 0 10px}
+.nxTrack b{height:5px;flex:1;background:var(--border);border-radius:5px}
+.nxTrack .hit{background:var(--good)}
+.nxTrack .miss{background:var(--error)}
+.nxTrack .now{background:var(--a)}
+.nxCounter,.nxWrong{font-size:13px;color:var(--dim)}
+.nxBefore{margin:8px 0 16px;font-size:14px;color:var(--dim)}
+#cpDialog.nxAssemble #labQuestion .labOptions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;counter-reset:option}
+#cpDialog.nxAssemble #labQuestion .labOptions button,#cpDialog.nxAssemble #labQuestion .nxReview{text-align:left;justify-content:flex-start;gap:10px;font-size:15px;margin:0;padding:10px;min-height:46px}
+#cpDialog.nxAssemble #labQuestion .labOptions button::before,.nxReview b{counter-increment:option;content:counter(option,upper-alpha);display:grid;place-items:center;flex:none;width:26px;height:26px;color:var(--a);background:var(--soft);border-radius:50%;font:600 13px/1 system-ui}
+#cpDialog.nxAssemble #labQuestion .nxReview{border-radius:0;border-width:0 0 1px}
+#cpDialog.nxAssemble #labQuestion .labFeedback{font-size:15px;margin-bottom:16px}
+.nxAssemble .labFeedback strong{display:block;font-size:17px;margin-bottom:6px}
+.nxGood{color:var(--good)}
+.nxWrong{margin-top:8px}
+#cpDialog.nxAssemble .nxFix,#cpDialog.nxAssemble .nxFix b{color:var(--error)}
+#cpDialog button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+#paper .chapterTrainingLinks #nxTraining{grid-column:1/-1;color:var(--a);min-height:44px}
+#paper .chapterTrainingLinks #nxTraining span{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+@media(max-width:760px),(max-height:540px){
+ #cpDialog #nxLabels{top:6px;right:6px}
+ #cpDialog #nxPractice{bottom:6px;left:6px}
+ #cpDialog #flowTools{bottom:6px;right:6px;gap:4px}
+ #cpDialog #flowTools button,#cpDialog #nxPractice,#cpDialog #nxLabels{font-size:13px;padding:0 8px;min-height:40px}
+ #cpDialog #nxLandmark{font-size:13px;padding:6px 8px}
+ #cpDialog.nxAssemble #labQuestion{padding:12px 14px;border:0}
+ #cpDialog.nxAssemble #labQuestion h3{font-size:21px;margin:4px 0}
+ .nxTrack{margin:9px 0 6px}
+ .nxBefore{margin:4px 0 10px;font-size:13px}
+ #cpDialog.nxAssemble #labQuestion .labOptions button{font-size:14px;min-height:44px;padding:7px 9px}
+ #cpDialog.nxAssemble #labQuestion .labOptions{gap:5px}
+ #cpDialog.nxAssemble #labQuestion .labFeedback{font-size:14px;margin:8px 0}
+ #cpDialog.nxAssemble #cpTop::before{font-size:14px}
+}
+@media(max-width:359px),(max-height:540px) and (max-width:650px){
+ #cpDialog #flowTools button,#cpDialog #nxPractice,#cpDialog #nxLabels{padding-inline:6px;font-size:12px}
+ #cpDialog #nxLabels span{display:none}
+ #cpDialog #nxLabels{width:40px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:565px) and (min-height:440px){
+ #cpDialog.nxAssemble[open]{grid-template-rows:auto minmax(0,1fr) clamp(285px,calc(28dvh + 155px),385px)}
+}
+@media(max-height:680px) and (max-width:565px){
+ #cpDialog.nxAssemble #labQuestion{padding:9px 10px}
+ #cpDialog.nxAssemble #labQuestion small{font-size:13px}
+ #cpDialog.nxAssemble #labQuestion h3{font-size:19px}
+ #cpDialog.nxAssemble #labQuestion .labOptions button{font-size:13px;padding:5px 8px;line-height:1.18}
+ #cpDialog.nxAssemble #labQuestion .nxBefore{margin:2px 0 6px}
+ .nxTrack{margin:6px 0}
+}
+#cpView{container-type:size}
+@container (height < 330px) and (width < 490px) {
+ #cpDialog #nxLabels span{display:none}
+ #cpDialog #nxLabels{width:40px}
+ #cpDialog #cpSides button{width:36px;font-size:0;padding:0}
+ #cpDialog #cpSides button::after{content:attr(data-short);font-size:14px}
+ #cpDialog #nxLandmark{font-size:12px;max-width:51%;padding:5px 7px}
+}
+</style>
 </head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="nervi.svg" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>
