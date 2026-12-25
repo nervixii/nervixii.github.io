@@ -4763,12 +4763,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.1.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1510'
+const releaseVersion='15.2.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1520'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1510'
+const portableTemplateRevision='nx1520'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4949,7 +4949,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1510'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1520'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -6791,7 +6791,286 @@ function labFade(w,h){
 initStudio();nxInit();cpInit();initTools();initWorkspace();labInit();new ResizeObserver(request).observe(canvas);new ResizeObserver(centerPair).observe($('mobile'))
 let motionAhead=null
 installStarter()
-view();initWelcome()
+// The cover has its own small buffers. The atlas camera and study state stay untouched.
+function initFrontispiece(){
+ const root=$('nxSky'),art=$('nxArt'),skull=$('nxIvory'),fibres=$('nxGold')
+ const ctx=skull.getContext('2d'),g=fibres.getContext('2d')
+ if(!ctx||!g)return
+ const link=$('nxPairLink'),hint=$('nxHint'),all=$('nxAll'),again=$('nxReplay')
+ const controls=[],entries=[...$('welcomePairs').children]
+ const rest=-.67,baseTilt=.038,clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
+ let yaw=rest,tilt=baseTilt,drag=null,active=-1,hover=-1,frame=0,visible=false,ready=false,loading=false
+ let start=null,spin=false,mesh=[],curves=[],depth,rgba,w=0,h=0,scale=1,dirty=true
+ const ease=t=>1-(1-t)**3
+ const pick=()=>hover<0?active:hover
+ function label(){
+  const n=pick()
+  controls.forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(active===i))
+   b.classList.toggle('illuminated',i===n)
+   entries[i].classList.toggle('nxMatched',i===n)
+  })
+  const launch=$('openAtlas')
+  launch.setAttribute('href',active<0?'#atlas':entries[active].getAttribute('href'))
+  launch.querySelector('span').textContent=active<0?'Открыть 3D-атлас':'Открыть '+roman[active]+' пару в 3D'
+  link.hidden=n<0;hint.hidden=n>=0;all.hidden=n<0
+  if(n>=0){
+   link.href=entries[n].getAttribute('href')
+   link.querySelector('span').textContent=roman[n]+' · '+nerveName(n)
+   link.setAttribute('aria-label','Открыть в 3D · '+roman[n]+' · '+nerveName(n))
+  }
+ }
+ function paintSoon(){
+  if(visible&&ready&&!document.hidden&&document.body.classList.contains('welcoming')&&!frame)frame=requestAnimationFrame(draw)
+ }
+ function trace(intro=false){
+  label();start=null;spin=intro
+  if(!reduceMotion.matches&&visible&&ready){
+   start=performance.now()
+   if(intro)root.querySelector('.nxDial')?.animate?.([{transform:'rotate(-35deg)',opacity:0},{transform:'rotate(0)',opacity:1}],{duration:1300,easing:'cubic-bezier(.15,.55,.18,1)'})
+  }
+  if(intro){yaw=rest;tilt=baseTilt;dirty=true}
+  paintSoon()
+ }
+ function choose(i){
+  active=i;hover=-1;trace()
+ }
+ for(let i=0;i<12;i++){
+  const b=document.createElement('button')
+  b.type='button';b.textContent=roman[i]
+  b.setAttribute('aria-label','Подсветить · '+roman[i]+' · '+book[i].name)
+  b.setAttribute('aria-pressed','false')
+  b.onclick=()=>choose(i)
+  b.onkeydown=e=>{
+   const delta={ArrowDown:1,ArrowUp:-1,ArrowRight:6,ArrowLeft:-6}[e.key]
+   if(!delta)return
+   e.preventDefault();const next=(i+12+delta)%12
+   choose(next);controls[next].focus({preventScroll:true})
+  }
+  $(i<6?'nxWest':'nxEast').append(b);controls.push(b)
+  const preview=()=>{if(pick()!==i){hover=i;trace()}}
+  const leave=()=>{if(hover===i){hover=-1;trace()}}
+  for(const node of [b,entries[i]]){
+   node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!drag)preview()})
+   node.addEventListener('pointerleave',leave)
+  }
+  entries[i].addEventListener('focus',preview)
+  entries[i].addEventListener('blur',leave)
+ }
+ all.onclick=()=>{choose(-1);again.focus({preventScroll:true})}
+ again.onclick=()=>{hover=-1;trace(true)}
+ art.onpointerdown=e=>{
+  if(drag||e.button!==0||!ready)return
+  drag={x:e.clientX,y:e.clientY,a:yaw,b:tilt,held:false,id:e.pointerId}
+  art.setPointerCapture(e.pointerId)
+ }
+ art.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!drag.held){
+   if(Math.hypot(dx,dy)<5)return
+   if(e.pointerType==='touch'&&Math.abs(dy)>Math.abs(dx)){drag=null;return}
+   drag.held=true;spin=false;start=null
+  }
+  yaw=clamp(drag.a+dx*3.4/art.clientWidth,-1.92,.47)
+  tilt=clamp(drag.b+dy*.004,-.38,.42)
+  dirty=true;paintSoon()
+ }
+ art.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return
+  const tap=!drag.held
+  drag=null
+  if(tap)trace(true)
+ }
+ art.onpointercancel=art.onlostpointercapture=()=>{drag=null}
+ art.onkeydown=e=>{
+  const k=e.key
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' ','Home'].includes(k))return
+  e.preventDefault()
+  if(k==='Home'||k==='Enter'||k===' '){trace(true);return}
+  spin=false;start=null
+  yaw=clamp(yaw+(k==='ArrowLeft'?-.13:k==='ArrowRight'?.13:0),-1.92,.47)
+  tilt=clamp(tilt+(k==='ArrowUp'?-.07:k==='ArrowDown'?.07:0),-.38,.42)
+  dirty=true;paintSoon()
+ }
+ // Use exactly the same sampled nerve paths as the branch viewer. Only the near
+ // side is illustrated. Additional branches appear when their pair is selected.
+ function decode(buf){
+  const read=new DataView(buf),text=new TextDecoder()
+  for(let off=0;off<buf.byteLength;){
+   const key=text.decode(new Uint8Array(buf,off,16)).split('\0')[0]
+   const n=read.getUint32(off+16,true),k=read.getUint32(off+20,true)
+   off+=24
+   const v=new Int16Array(buf,off,6*n),idx=new Uint16Array(buf,off+n*12,k)
+   off+=n*12+k*2
+   if(key==='Lcav')continue
+   const vert=new Float32Array(v.length),shade=new Float32Array(n)
+   for(let j=0;j<v.length;j+=6){
+    const len=Math.hypot(v[j+3],v[j+4],v[j+5])||1
+    for(let d=0;d<3;d++){vert[j+d]=v[j+d]/128;vert[j+d+3]=v[j+d+3]/len}
+    shade[j/6]=clamp(len/30000,.28,1)
+   }
+   mesh.push({vert,idx,shade,p:new Float32Array(4*n)})
+  }
+  const sets=[[0,2],[0],[0,2],[0],[0,8,11,17,20],[0],[0,1,2,3,5],[0],[0,3],[0,1],[0,1],[0]]
+  curves=cPaths.map((group,n)=>group.map((r,j)=>{
+   const {line}=cpLine(r.path,1)
+   return {line:line.filter((p,i)=>i%5===0||i===line.length-1),show:sets[n].includes(j)}
+  }))
+ }
+ function resize(){
+  const rect=art.getBoundingClientRect()
+  if(!rect.height||!rect.width)return
+  const ratio=Math.min(2.4,Math.max(1.65,devicePixelRatio||1),790/rect.height,930/rect.width)
+  const W=Math.round(rect.width*ratio),H=Math.round(rect.height*ratio)
+  if(W===w&&H===h)return
+  w=skull.width=fibres.width=W;h=skull.height=fibres.height=H
+  scale=Math.min(w/239,h/249)
+  depth=new Float32Array(w*h)
+  rgba=ctx.createImageData(w,h);dirty=true;paintSoon()
+ }
+ function bones(c,s,ct,st){
+  depth.fill(-999);const px=rgba.data;px.fill(0)
+  for(const {vert:v,idx:f,shade,p} of mesh){
+   for(let j=0,k=0;j<v.length;j+=6,k+=4){
+    const x=v[j]+5,y=v[j+1]+10,z=v[j+2],d=z*c-x*s
+    const a=v[j+3],b=v[j+4],e=v[j+5],front=e*c-a*s
+    const nx=a*c+e*s,ny=b*ct-front*st,nz=front*ct+b*st
+    const edge=1-Math.abs(nz),light=Math.max(0,-.52*nx-.73*ny+.41*nz)
+    p[k]=w*.5+(x*c+z*s)*scale;p[k+1]=h*.505+(y*ct-d*st)*scale
+    p[k+2]=d*ct+y*st
+    p[k+3]=Math.min(1,(.13+.48*light+.39*edge*edge+.12*Math.max(0,nx))*(.21+.79*shade[k/4])+.07*nz)
+   }
+   for(let j=0;j<f.length;j+=3){
+    const a=f[j]*4,b=f[j+1]*4,o=f[j+2]*4
+    const x=p[a],y=p[a+1],dx=p[b]-x,dy=p[b+1]-y,ux=p[o]-x,uy=p[o+1]-y
+    const det=dx*uy-ux*dy
+    if(Math.abs(det)<.01)continue
+    const l=Math.max(0,Math.ceil(Math.min(x,p[b],p[o]))),r=Math.min(w-1,Math.floor(Math.max(x,p[b],p[o])))
+    const top=Math.max(0,Math.ceil(Math.min(y,p[b+1],p[o+1]))),bot=Math.min(h-1,Math.floor(Math.max(y,p[b+1],p[o+1])))
+    const du=uy/det,dv=-dy/det
+    for(let Y=top;Y<=bot;Y++){
+     let u=((l-x)*uy-(Y-y)*ux)/det,v=((Y-y)*dx-(l-x)*dy)/det
+     for(let X=l,k=Y*w+l;X<=r;X++,k++,u+=du,v+=dv){
+      if(u<-.00001||v<-.00001||u+v>1.00001)continue
+      const t=1-u-v,z=t*p[a+2]+u*p[b+2]+v*p[o+2]
+      if(z<=depth[k])continue
+      depth[k]=z
+      px[k*4+3]=Math.max(.02,t*p[a+3]+u*p[b+3]+v*p[o+3])*255
+     }
+    }
+   }
+  }
+  // Rim light and a cool translucent porcelain surface, shaded in mesh space.
+  for(let i=w;i<depth.length-w;i++){
+   const k=i*4,z=depth[i]
+   if(z<-900)continue
+   const fall=z-Math.min(depth[i-1],depth[i+1],depth[i+w],depth[i-w])
+   const rim=fall>190?.67:fall>7?.22:0
+   const gap=w*3
+   const ao=(depth[i-4]>z+2?1:0)+(depth[i+4]>z+2?1:0)+(depth[i-gap]>z+2?1:0)+(depth[i+gap]>z+2?1:0)
+   const value=clamp((px[k+3]/255-.19)*1.48+rim-.075*ao,0,1),blue=i/depth.length
+   px[k]=24+value*203;px[k+1]=26+value*(199+blue*23);px[k+2]=62+value*198
+   px[k+3]=Math.min(255,136+value*120)
+  }
+  ctx.putImageData(rgba,0,0)
+ }
+ function ink(c,s,ct,st,progress){
+  g.clearRect(0,0,w,h);g.lineCap='round';g.lineJoin='round'
+  const chosen=pick(),unit=scale
+  const sources=[],ends=[]
+  const project=([a,b,z])=>[w*.5+((a+5)*c+z*s)*scale,h*.505+((b+10)*ct-(z*c-(a+5)*s)*st)*scale]
+  const groups=[new Path2D(),new Path2D(),new Path2D()],glints=new Path2D()
+  const colors=['#cdbaff','#72def6','#ffbe54'],shine=['#f7f1ff','#d6ffff','#fff4bb']
+  for(let n=0;n<12;n++){
+   if(chosen>=0&&chosen!==n)continue
+   const group=chosen<0?routes[n].kind:2,linework=groups[group]
+   for(const [j,{line,show}] of curves[n].entries()){
+    if(chosen<0&&!show)continue
+    let amount=clamp((progress-(chosen<0?n*.031:.009*j))*1.65,0,1)
+    if(progress===1)amount=1
+    if(!amount)continue
+    const a=project(line[0]);linework.moveTo(...a)
+    const limit=amount*(line.length-1)
+    let p=a
+    for(let i=1;i<=Math.ceil(limit);i++){
+     const next=project(line[i]),f=Math.min(1,limit-i+1)
+     p=[p[0]+(next[0]-p[0])*f,p[1]+(next[1]-p[1])*f]
+     linework.lineTo(...p)
+    }
+    if(amount<1){glints.moveTo(...p);glints.arc(...p,1.9*unit,0,Math.PI*2)}
+    else ends.push([p,group])
+    if(j===0)sources.push(a)
+   }
+  }
+  for(const [i,lines] of groups.entries()){
+   const stroke=(color,width)=>{g.strokeStyle=color;g.lineWidth=width*unit;g.stroke(lines)}
+   stroke('rgba(17,11,51,.83)',chosen<0?2.45:3.3)
+   stroke(colors[i],chosen<0?1.52:2.1)
+   stroke(shine[i],chosen<0?.62:1.04)
+  }
+  for(const [p,group] of ends){
+   g.beginPath();g.arc(...p,(chosen<0?1.62:1.9)*unit,0,Math.PI*2)
+   g.fillStyle=shine[group];g.fill()
+  }
+  if(chosen>=0)for(const p of sources){
+   g.beginPath();g.arc(...p,3.8*unit,0,Math.PI*2);g.fillStyle='#2c1f56';g.fill()
+   g.lineWidth=1.5*unit;g.strokeStyle='#ffda7c';g.stroke()
+  }
+  if(progress<1){
+   g.fillStyle='#fffbda';g.shadowBlur=unit*5;g.shadowColor='#ffad15';g.fill(glints);g.shadowBlur=0
+  }
+ }
+ function draw(now){
+  frame=0
+  if(!visible||!ready||!w||!h||document.hidden||!document.body.classList.contains('welcoming'))return
+  const t=start==null||reduceMotion.matches?1:clamp((now-start)/(spin?2100:980),0,1)
+  if(spin){
+   const a=rest+.52*(1-ease(Math.min(1,t*1.72)))
+   if(a!==yaw){yaw=a;dirty=true}
+  }
+  const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt)
+  if(dirty){bones(c,s,ct,st);dirty=false}
+  ink(c,s,ct,st,spin?clamp((t-.12)/.88,0,1):t)
+  root.classList.add('nxRendered')
+  if(t<1)paintSoon()
+  else{start=null;spin=false}
+ }
+ async function load(){
+  if(loading||ready)return
+  loading=true
+  try{
+   const res=await modelFile('aa14-lite.bin')
+   if(!res.ok)throw Error('preview')
+   decode(await res.arrayBuffer());ready=true
+   resize();trace(true)
+  }catch{
+   root.classList.add('nxFallback');hint.textContent='Выберите пару, чтобы открыть её в 3D'
+  }finally{loading=false}
+ }
+ function visibility(on){
+  visible=on&&document.body.classList.contains('welcoming')&&!document.hidden
+  if(!visible){
+   cancelAnimationFrame(frame);frame=0;drag=null
+   if(!document.body.classList.contains('welcoming')&&w){
+    skull.width=fibres.width=0;depth=rgba=null;w=h=0;dirty=true
+   }
+   return
+  }
+  if(!ready&&!root.classList.contains('nxFallback'))load()
+  else{resize();label();paintSoon()}
+ }
+ let inView=false
+ const sync=()=>visibility(inView)
+ new IntersectionObserver(items=>{inView=items[0].isIntersecting;sync()}).observe(root)
+ new ResizeObserver(()=>{if(visible&&ready)resize()}).observe(art)
+ document.addEventListener('visibilitychange',sync)
+ window.addEventListener('hashchange',()=>{hover=-1;sync()})
+ reduceMotion.addEventListener?.('change',()=>{start=null;paintSoon()})
+ label()
+}
+
+view();initWelcome();initFrontispiece()
 // Use the time spent on the welcome page without competing with the initial UI.
 if(!portable&&!nativeAtlas&&document.body.classList.contains('welcoming')){
  const conn=navigator.connection

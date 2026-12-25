@@ -106,6 +106,91 @@ body{margin:0;background:var(--bg);color:#eff5fb;font:16px/1.48 -apple-system,Bl
  #cpDialog #nxLandmark{font-size:12px;max-width:51%;padding:5px 7px}
 }
 </style>
+<style>
+#welcome .homeIdentity{grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr)}
+#welcome .homeTitle{padding:clamp(20px,3vw,45px)}
+#welcome h1{font-size:clamp(43px,5.48vw,79px)}
+#welcome .homeLead{font-size:clamp(15px,1.25vw,18px);max-width:38em}
+#nxSky{--halo:rgba(195,184,255,.26);position:relative;min-width:0;min-height:clamp(345px,32vw,433px);margin:0;isolation:isolate;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:radial-gradient(ellipse at 54% 37%,#514288 0%,#302866 35%,#19173e 68%,#12132f 100%);color:#faf8ff;user-select:none;-webkit-user-select:none}
+#nxSky [hidden]{display:none!important}
+#nxSky::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#cbcaff52 .75px,transparent 1px) center/19px 19px;mask-image:linear-gradient(to bottom,#0008,#0004 80%,transparent);z-index:-1}
+#nxArt{position:absolute;inset:0 8% 52px;cursor:grab;touch-action:pan-y pinch-zoom;outline-offset:-6px}
+#nxArt:active{cursor:grabbing}
+#nxArt canvas,#nxArt img{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#nxArt img{object-fit:contain;opacity:.48;filter:grayscale(1) sepia(.35) hue-rotate(195deg);padding:10%}
+#nxSky.nxRendered img{display:none}
+#nxArt canvas{visibility:hidden}
+#nxSky.nxRendered canvas{visibility:visible}
+.nxOrbit{position:absolute;height:95%;width:95%;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:#b9b1fd}
+#nxSky .nxRail{grid-row:1;align-self:stretch;grid-column:1;display:grid;grid-template-rows:repeat(6,1fr);z-index:2;margin:9px clamp(6px,1.4vw,25px) 2px;touch-action:pan-y;justify-items:center;align-items:center}
+#nxWest{justify-self:start}
+#nxEast{justify-self:end}
+#nxSky .nxRail button,#nxSky figcaption button{background:transparent;padding:0;color:#e3defc;display:grid;place-items:center;min-height:0;border:1px solid transparent;touch-action:manipulation;transition:color .16s,background .16s,border-color .16s}
+#nxSky .nxRail button{width:44px;height:100%;max-height:46px;position:relative;border-radius:12px;font:550 15px/1 var(--mono);letter-spacing:-.03em}
+#nxSky .nxRail button:after{content:'';position:absolute;width:4px;height:4px;background:#b9abec;border-radius:50%;opacity:.6;right:-5px}
+#nxSky #nxEast button:after{left:-5px;right:auto}
+#nxSky .nxRail button.illuminated:after{opacity:1;background:#ffdd85;box-shadow:0 0 9px #ffc753}
+#nxSky .nxRail button.illuminated,#nxSky figcaption button:hover{background:#ffffff17;color:#fff4ce;border-color:#dad5ff44}
+#nxSky .nxRail button[aria-pressed=true]{color:#ffe7a4;border-color:#ffde827a;background:#ffcb6b20}
+#welcomePairs .nxMatched{box-shadow:inset 0 0 0 1.5px var(--a);background:var(--soft)}
+#nxSky figcaption{grid-column:1;grid-row:2;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:52px;padding:3px 12px;gap:4px;border-top:1px solid #e6deff26;background:#0b0c292e;text-align:center;line-height:1.24}
+#nxSky #nxAll{grid-column:1;font-size:14px}
+#nxSky #nxReplay{grid-column:3}
+#nxSky figcaption button{width:42px;height:42px;border-radius:12px;font-weight:600}
+#nxSky svg:not(.nxOrbit){stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex-shrink:0}
+#nxSky #nxHint,#nxSky #nxPairLink{grid-column:2;grid-row:1;align-self:center;justify-self:center}
+#nxSky #nxHint{font-size:14px;color:#dfdbf9}
+#nxSky #nxPairLink{color:#ffe5a0;font-size:15px;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none;font-weight:600;min-height:42px;overflow-wrap:anywhere}
+#nxSky #nxPairLink:hover span{text-decoration:underline;text-underline-offset:3px}
+#nxSky :focus-visible{outline:2px solid #ffe6a1;outline-offset:-3px}
+#nxSky.nxFallback #nxReplay{display:none}
+#nxSky.nxFallback #nxArt{cursor:default}
+@media(min-width:621px) and (max-width:970px){
+ #welcome .homeIdentity{grid-template-columns:minmax(0,1fr) minmax(290px,44%)}
+ #welcome .homeTitle{padding:18px}
+ #welcome h1{font-size:clamp(38px,5vw,47px)}
+ #welcome .homeAuthors dd{font-size:17px}
+ #welcome .homeLead{font-size:14px}
+ #nxSky{min-height:327px}
+}
+@media(max-width:620px){
+ #welcome .homeIdentity{display:flex;flex-direction:column}
+ #welcome .homeTitle{padding:14px 15px;width:100%}
+ #welcome h1{font-size:clamp(36px,10.4vw,54px);margin:0 0 10px}
+ #welcome .homeAuthors{margin:0;gap:7px}
+ #welcome .homeLead{display:none}
+ #nxSky{min-height:0;height:clamp(274px,34svh,335px);width:100%}
+ #welcome .homeActions{margin:9px 0}
+}
+@media(max-width:970px),(max-height:540px){
+ #nxArt{inset:0 11% 46px}
+ #nxSky .nxRail{margin:2px 3px}
+ #nxSky .nxRail button{font-size:13px;width:39px;border-radius:9px}
+ #nxSky .nxRail button:after{right:-2px;width:3px;height:3px}
+ #nxSky #nxEast button:after{left:-2px}
+ #nxSky figcaption{padding:1px 3px;min-height:46px;gap:1px}
+ #nxSky #nxHint,#nxSky #nxPairLink{font-size:13px}
+ #nxSky #nxPairLink{gap:4px}
+ #nxSky #nxPairLink svg{width:16px}
+}
+@media(max-height:540px) and (min-width:621px){
+ #nxSky{min-height:268px}
+ #welcome .homeTitle{padding:12px 18px}
+ #welcome .homeAuthors{margin-bottom:8px}
+ #welcome .homeLead{display:none}
+ #welcome .homeKicker{display:none}
+ #welcome h1{font-size:clamp(36px,4.4vw,48px)}
+}
+@media(prefers-reduced-motion:reduce){#nxSky button{transition:none!important}}
+#nxSky .nxDial{transform-origin:center}
+#nxSky #nxGold{mask-image:linear-gradient(black 92%,transparent 100%);-webkit-mask-image:linear-gradient(black 92%,transparent 100%)}
+#nxSky #nxHint{text-wrap:balance}
+@media(max-width:359px){
+ #welcome .homeTitle{padding-block:11px}
+ #welcome .homeAuthors{gap:4px}
+ #welcome .homeAuthors dd{margin-top:0}
+}
+</style>
 </head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="nervi.svg" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>
@@ -136,10 +221,29 @@ body{margin:0;background:var(--bg);color:#eff5fb;font:16px/1.48 -apple-system,Bl
         <dl class="nxCredits homeAuthors"><div><dt>Авторы учебно-методических материалов</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span></dd></div><div><dt>Авторы интерактивного атласа</dt><dd><span>Н. Р. Карелина</span>, <span>Л. Ю. Артюх</span>, <span>А. А. Лакаев</span></dd></div></dl>
         <p class="homeLead">Выберите пару и проследите ход нерва: от ядер до ветвей и мышц. Для каждой пары есть 3D-модель, рисунки и задания.</p>
       </div>
-      <figure class="homeFigure">
-        <img loading="lazy" decoding="async" src="atlas-cover.webp" alt="Анатомическая модель черепа в три четверти" width="528" height="749" fetchpriority="low">
-        <figcaption>Костная модель · вид в три четверти</figcaption>
+      <figure id="nxSky" aria-label="Интерактивная схема черепных нервов">
+        <div id="nxArt" tabindex="0" role="button" aria-label="Повернуть череп стрелками или перетаскиванием. Нажмите для повтора анимации, Home для сброса ракурса">
+          <svg class="nxOrbit" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle cx="160" cy="160" r="151" stroke-opacity=".22" stroke-width=".8"/>
+            <circle class="nxDial" cx="160" cy="160" r="145" stroke-dasharray="1 6.59" stroke-width="3" stroke-opacity=".39"/>
+            <circle cx="160" cy="160" r="112" stroke-opacity=".21" stroke-dasharray="2 5"/>
+            <path d="M160 1v15m0 288v15M1 160h15m288 0h15M53 53l6 6m202 202 6 6M53 267l6-6M261 59l6-6" stroke-opacity=".65"/>
+            <path d="M39 70a151 151 0 0 1 54-45m157 256a151 151 0 0 0 45-54" stroke-opacity=".72"/>
+          </svg>
+          <img loading="lazy" decoding="async" src="atlas-cover.webp" alt="Анатомическая модель черепа в три четверти" width="528" height="749" fetchpriority="low">
+          <canvas id="nxIvory" aria-hidden="true"></canvas>
+          <canvas id="nxGold" aria-hidden="true"></canvas>
+        </div>
+        <div class="nxRail" id="nxWest" role="group" aria-label="Пары с первой по шестую"></div>
+        <div class="nxRail" id="nxEast" role="group" aria-label="Пары с седьмой по двенадцатую"></div>
+        <figcaption>
+          <button type="button" id="nxAll" aria-label="Показать все пары" hidden>Все</button>
+          <span id="nxHint">Поверните череп или выберите пару</span>
+          <a id="nxPairLink" hidden><span></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <button type="button" id="nxReplay" aria-label="Повторить анимацию и вернуть исходный ракурс" title="Повторить"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.7 7.5M3 4v7h7"/></svg></button>
+        </figcaption>
       </figure>
+
     </div>
     <div class="homeActions" role="navigation" aria-label="Начать изучение">
       <a href="#atlas" id="openAtlas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg><span>Открыть 3D-атлас</span></a>
