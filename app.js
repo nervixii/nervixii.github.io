@@ -456,6 +456,100 @@ function initCourses(){
  add(12,'Менингеальная ветвь с шейными волокнами','R. meningeus',[...firstCervical,P('-13,35,24 -15,25,14','Канал подъязычного нерва','Чувствительные волокна верхних шейных нервов следуют обратно к каналу вместе с XII парой.'),P('-22,22,14 -33,19,17','Твёрдая оболочка','Ветвь распределяется в задней черепной ямке. Она не относится к двигательным волокнам ядра XII пары.')])
 }
 initCourses()
+// The key identifies a functional component, independently of branch order.
+// A hitchhiking sympathetic segment belongs to a pathway and not to a CN root.
+const fxNames=['Чувствительные','Двигательные','Парасимпатические','Симпатические']
+const fxHex=['#1475ff','#ef303e','#04ac58','#ffce09']
+const fxRGB=fxHex.map(s=>s.slice(1).match(/../g).map(v=>parseInt(v,16)))
+const fxPairs=['0','0','12','1','01','1','012','0','012','012','1','1']
+const fxNuclei=[1,2,1,0,0,1,0,1,1,2,0,0,2,1,0,2,1,1]
+const fxText=key=>[...key].map(t=>fxNames[t]).join(', ')
+const fxPaint=key=>key.length===1?fxHex[key]:'conic-gradient('+[...key].map((t,j)=>fxHex[t]+' '+100*j/key.length+'% '+100*(j+1)/key.length+'%').join(',')+')'
+const fxDots=key=>'<span class="fxDots" aria-hidden="true">'+[...key].map(t=>'<i style="--fx:'+fxHex[t]+'"></i>').join('')+'</span>'
+const fxGroups={
+ 2:['12','1','12','2'],4:['0','0','0','01'],
+ 6:['1','1','1','1','1','1','02','02','2','2','2'],
+ 8:['012','0','0','0','1','2'],9:['012','01','01','0']
+}
+const fxGroup=(n,j)=>fxGroups[n]?.[j]||fxPairs[n]
+const fxTone=(n,j)=>fxHex[fxGroup(n,j)[0]]
+const fxCourses=[
+ ['0','0','0'],['0','0'],['1','1','1','1','1','2'],['1'],
+ [...Array(22).fill('0'),...Array(5).fill('1'),'0','3'],['1'],
+ [...Array(8).fill('1'),'0','2','2','2'],['0','0','0'],
+ ['0','0','0','1','0','2'],['012','0','0','01','0','1','01','2'],
+ ['1','1'],[...Array(7).fill('1'),'0']
+]
+// Retain all saved branch indices. Use only the distal shared V1 segment here.
+const fxCiliary=cPaths[4][5].path
+cPaths[4].push({n:4,title:'V₁ · Симпатические волокна к глазу',lat:'N. nasociliaris → nn. ciliares longi',targets:['eye'],path:[
+ {points:'26,-12,18',name:'Носоресничный нерв',info:'Показан участок в глазнице. Постганглионарные симпатические волокна присоединяются к ветвям V₁. Они не начинаются в тройничном узле.'},
+ {points:fxCiliary[3].points.split(' ').slice(1).join(' '),name:'Длинные ресничные нервы',info:'Здесь выделены только симпатические волокна. Чувствительные волокна этих же нервов показаны в отдельном пути V₁.'},
+ {points:fxCiliary[4].points,name:'Вход в глазное яблоко',info:'Волокна проходят через склеру. Далее они достигают мышцы, расширяющей зрачок. Внутриглазной участок на схеме не показан.'}
+]})
+cPaths.forEach((items,n)=>items.forEach((r,j)=>{
+ r.fx=fxCourses[n][j];r.tone=fxHex[r.fx[0]]
+}))
+const fxExamples=[[0],[0],[0,5],[0],[0,22,28],[0],[8,0,10],[0],[0,3,5],[1,5,7],[0],[0]]
+function fxKey(n){
+ return '<div class="fxKey" aria-label="Примеры путей волокон">'+fxExamples[n].map(j=>{
+  const r=cPaths[n][j]
+  return '<button type="button" data-fx="'+j+'" title="'+html(r.title)+'" aria-label="'+fxText(r.fx)+' · '+html(r.title)+'">'+fxDots(r.fx)+fxText(r.fx)+(r.fx==='3'?' с V₁':'')+' ›</button>'
+ }).join('')+'</div>'
+}
+// Bands are a symbolic key for a shared mesh. They are fixed in object space.
+// Use exactly the same partition for WebGL, the CPU renderer and the lab.
+const fxMesh=['0','0','12','1','0','1','012','0','012','012','1','1','0','0','01']
+function fxParts(key,id){
+ const src=solids[key],roles=fxMesh[id]
+ if(!src||roles.length===1)return [[key,fxRGB[roles[0]]]]
+ if(src.fxParts)return src.fxParts
+ const v=src.vertices,f=src.idx,ix=[[],[],[]]
+ for(let i=0;i<f.length;i+=3){
+  const a=f[i]*6,b=f[i+1]*6,c=f[i+2]*6
+  const x=(v[a]+v[b]+v[c])/384,y=(v[a+1]+v[b+1]+v[c+1])/384,z=Math.abs((v[a+2]+v[b+2]+v[c+2])/384)
+  // The source meshes join multiple branches. Use schematic bands on
+  // shared stems only. The separate course viewer retains explicit fibre IDs.
+  const band=(key,u)=>key[Math.floor((u+512)/5.5)%key.length]
+  let k='0'
+  if(id===2){
+   k=x<29?band('12',x+.37*z):'1'
+  }else if(id===14){
+   // The mandibular division within and next to the foramen ovale.
+   k=y<17&&z<29&&x>0?band('01',y+z*.45):'0'
+  }else if(id===6){
+   k='1'
+   if(z<45&&y<7&&x< -3)k=band('012',z+x*.4)
+   if(z<44&&x>=-3&&y<7)k='2'
+   if(z<44&&y>=10&&y<34&&x<16)k=band('02',x+.6*y)
+  }else if(id===8){
+   if(y<=33&&x< -9)k=band('012',z+.47*y)
+   if(x>=-9&&y<17&&z>20)k='2'
+  }else if(id===9){
+   // Keep the main trunk distinct from the recurrent and pharyngeal paths.
+   k=band('012',y+z*.67)
+   if((y>49&&x>0&&z<25)||(y>100&&z<19))k=band('01',y+x*.8)
+  }
+  ix[k].push(f[i],f[i+1],f[i+2])
+ }
+ src.fxParts=[]
+ ix.forEach((indices,j)=>{
+  if(!indices.length)return
+  const name=key+'Fx'+j
+  solids[name]={vertices:v,idx:new f.constructor(indices)}
+  src.fxParts.push([name,fxRGB[j]])
+ })
+ return src.fxParts
+}
+function fxLineKey(n,k,g){
+ if(n===4)return k===13||k===15?'1':'0'
+ if(n===2&&k>0&&g!==3)return '1'
+ if(n===6&&k===6)return '02'
+ if(n===8&&k===6)return '02'
+ return fxGroup(n,g)
+}
+const fxLine=(n,k,g)=>fxHex[fxLineKey(n,k,g)[0]]
+
 
 const nerveSteps=28
 const separation=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
@@ -1571,8 +1665,8 @@ function anatomy(ctx,W,H,cam){
   if(n<2&&solids['zn'+n+'_1']){
    c.nerve=true
    group(.56,()=>{
-    shape('zn'+n+'_'+side,[242,184,99])
-    if(n===1)shape('zn1_'+(1-side),[242,184,99])
+    shape('zn'+n+'_'+side,fxRGB[0])
+    if(n===1)shape('zn1_'+(1-side),fxRGB[0])
    })
    delete c.nerve
   }
@@ -1601,7 +1695,7 @@ function anatomy(ctx,W,H,cam){
  group(alpha[0]*(fade?.4:1),support)
  if(solids.brain)group(alpha[1]*(fade?.4:1),neural)
  if(!zReal()&&solids.ganglion&&!stem&&(selected===4||study==='atlas'))group(selected===4?.94:.24,()=>{
-  for(let side of sides)shape('ganglion',selected===4?[255,193,80]:[117,194,225],side)
+  for(let side of sides)shape('ganglion',fxRGB[0],side)
  })
  group(eyes,globe)
  group(alpha[5]*(fade?.37:1),muscleParts)
@@ -1609,24 +1703,24 @@ function anatomy(ctx,W,H,cam){
   // Read the selected pair through bone, like the educational paths. Both sides share a depth buffer.
   const paths=selected===4?[4,12,13,14]:[selected],active=selected===4?(pickedGroup||stepGroup(step)):0
   c.nerve=true
-  const paintNerve=(id,rgb)=>{
+  const paintNerve=(id)=>{
    for(const side of sides){
     const key='zn'+id+'_'+(side>0?1:0),selectedPath=paths.includes(id)
     const dim=sides.length===2&&!nxOn()&&selectedPath?.37*min(1,max(0,-side*cam.ca*cam.ct)):0
-    const color=dim?rgb.map((v,i)=>v*(1-dim)+[147,131,129][i]*dim):rgb
     const detail=selectedPath?nxSmooth(key):key
-    shape(nxOn()&&nxMode===1?nxAtBase(detail,id):detail,color)
+    for(const [part,rgb] of fxParts(nxOn()&&nxMode===1?nxAtBase(detail,id):detail,id)){
+     shape(part,dim?rgb.map(v=>v*(1-dim*.55)):rgb)
+    }
    }
   }
   if(!only&&alpha[3]>.005)group(alpha[3],()=>{
-   for(let id=0;id<15;id++)if(!paths.includes(id))paintNerve(id,[65,160,184])
+   for(let id=0;id<15;id++)if(!paths.includes(id))paintNerve(id)
   })
   ctx.save()
-  if(active)group(.155,()=>paths.forEach((id,j)=>{if(j&&active!==j)paintNerve(id,[113,102,128])}))
+  if(active)group(.155,()=>paths.forEach((id,j)=>{if(j&&active!==j)paintNerve(id)}))
   ctx.shadowColor='#43233399';ctx.shadowBlur=min(6,2.7*screenRatio(W,H));ctx.shadowOffsetY=1.35
   group(1,()=>paths.forEach((id,j)=>{
-   const tint=[[255,193,51],[47,192,255],[255,96,79],[149,231,72]][j]
-   if(!active||!j||active===j)paintNerve(id,tint)
+   if(!active||!j||active===j)paintNerve(id)
   }))
   ctx.restore()
  }
@@ -2197,7 +2291,6 @@ function drawNeck(project,W,H){
 /* --- branches.js --- */
 // Indices match the modeled paths in routes.js, on both sides.
 // A split is keyed to a control point before any clipping for a close-up.
-const tones=['#ffc252','#46ccff','#ff7967','#b2f957','#f990ff','#55ffcc','#ff5298','#ac98ff','#fffd98','#61f8cc','#e2a2ff']
 const branches={
  2:{names:['Ствол','Верхняя ветвь','Нижняя ветвь','Ресничный узел и короткие ресничные нервы'],
     paths:[[3,0,1],2,2,1,2,3,3,3],steps:[0,0,1,2],signals:[1,2,2,2,1]},
@@ -2216,7 +2309,7 @@ const branches={
  11:{names:['Основной ствол','Язычные ветви'],
      paths:[[5,0,1],1,1,1,0,0,0,0],steps:[0,0,0,1],signals:[1,1]}
 }
-const branchDot=id=>'<span class="branchDot" aria-hidden="true" style="--tone:'+tones[id]+'"></span>'
+const branchDot=id=>'<span class="branchDot" aria-hidden="true" style="--tone:'+fxPaint(fxGroup(selected,id))+'"></span>'
 const stepGroup=i=>branches[selected]?.steps[i]??0
 const signalGroup=i=>branches[selected]?.signals[i]??0
 let pickedGroup=0
@@ -2294,7 +2387,7 @@ function beginFibres(W,H,m,project,destination=ctx){
  }
  const dst=fibrePixels.data
  dst.fill(0);fibreDepth.fill(-1e6)
- function paint(line,color,opacity,accent){
+ function paint(line,color,opacity,accent,key){
   const rgb=parseInt(color.slice(1),16),red=rgb>>16,green=(rgb>>8)&255,blue=rgb&255
   const profile=fibreProfiles.get(line[0])
   const base=(profile.thick?1.28:.97)*min(6.6,max(1.95,m**.82*1.22))*ratio*(accent?1.19:1)
@@ -2334,7 +2427,10 @@ function beginFibres(W,H,m,project,destination=ctx){
     const value=.43+.36*outward+.38*light+strand
     const spec=shine*shine*81+outward*6
     const index=offset*4
-    dst[index]=red*value+spec;dst[index+1]=green*value+spec;dst[index+2]=blue*value+spec
+    if(key?.length>1){
+     const shade=fxRGB[key[Math.floor((s0+t*(s-s0))/3.2)%key.length]]
+     dst[index]=shade[0]*value+spec;dst[index+1]=shade[1]*value+spec;dst[index+2]=shade[2]*value+spec
+    }else{dst[index]=red*value+spec;dst[index+1]=green*value+spec;dst[index+2]=blue*value+spec}
     // Show an embedded branch through bone, with less contrast than a surface branch.
     let visibility=1
     if(bonePlane){
@@ -2575,7 +2671,7 @@ function skullMarkerOnSurface(x,y,d){
 function drawSkullLandmarks(project,W,H){
  marks=[];
  if(!label||!bonePlane||soloBone())return;
- const items=skullGateIndices(selected),tone=i=>selected===4?tones[i-1]:'#ffd475';
+ const items=skullGateIndices(selected),tone=i=>fxTone(selected,selected===4?i-1:0);
  const candidates=[];
  for(const [j,i] of items.entries()){
   // The foramen magnum is a single midline opening.
@@ -2873,7 +2969,7 @@ function nxNote(){
  'Вид сверху. Проследите зрительные нервы от глазных яблок до перекрёста и далее по зрительным трактам.',
  'Выделены мышцы, получающие двигательные ветви III пары. Сопоставьте верхнюю и нижнюю ветви с положением мышц.',
  'Проследите ход нерва до верхней косой мышцы. Блок у медиальной стенки глазницы меняет направление её сухожилия.',
- 'Голубым показан глазной нерв, красным — верхнечелюстной, зелёным — нижнечелюстной. Нажмите на подпись для выделения ветви. Повторное нажатие покажет все три.',
+ 'V₁ и V₂ чувствительные. V₃ содержит чувствительные и двигательные волокна. Нажмите на подпись для выделения ветви. Повторное нажатие покажет все три.',
  'Латеральная прямая мышца лежит у наружной стенки глазницы. Её сокращение отводит глаз.',
  'Показано отношение ветвей лицевого нерва к мимическим мышцам. Для отдельных ветвей доступна схема.',
  'Увеличен участок между внутренним ухом и мостомозжечковым углом. Лабиринт внутреннего уха отдельно не моделируется.',
@@ -2911,7 +3007,7 @@ function nxLabels(project,W,H,side){
   }
   const [x,y]=project(q);if(x<1||x>W-1||y<0||y>H)continue
   const tag=floor?skullStepName(n,gate):stepName(n,i)
-  list.push({i,x,y,tag,tone:tones[n===4?i:0],on:step===i})
+  list.push({i,x,y,tag,tone:fxTone(n,n===4?i:0),on:step===i})
  }
  const top=nxTop(W,H),end=H-(H<340?48:68)
  ctx.save();ctx.textBaseline='middle'
@@ -3422,8 +3518,8 @@ function cpSet(n,k,i=0){
  Object.assign(cp,{r,n,k,i,yaw,pitch,zoom:1,span,loop,pivot,line,stops,ids,marks:[]})
  $('cpPair').value=n
  $('cpSelect').replaceChildren(...cPaths[n].map((p,j)=>new Option(p.title,j)))
- $('cpSelect').value=k;$('cpTitle').textContent=r.title
- $('cpLatin').textContent=r.lat+' · Учебная схема 3D'
+ $('cpSelect').value=k;$('cpTitle').innerHTML=fxDots(r.fx)+html(r.title)
+ $('cpLatin').textContent=r.lat+' · '+fxText(r.fx)
  $('cpChoose').firstElementChild.textContent=cPaths[n].length===1?'Ход нерва':'Выберите путь · '+cPaths[n].length
  ;[...$('cpSides').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===side))
  cpStep(i)
@@ -3483,8 +3579,8 @@ function cpDraw(){
   ctx.beginPath();line.forEach((v,j)=>{const [x,y]=project(v);if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)})
   ctx.lineWidth=max(3,min(11,2+m*1.65));ctx.strokeStyle='#241c2a94';ctx.stroke()
   if(line.length>1){
-   fibres.paint(line,r.tone,.86,false)
-   fibres.paint(line.slice(a,b+1),r.tone,1,true)
+   fibres.paint(line,r.tone,.86,false,r.fx)
+   fibres.paint(line.slice(a,b+1),r.tone,1,true,r.fx)
   }
   ctx.shadowBlur=3;ctx.shadowColor='#21203b66';ctx.shadowOffsetY=1
   fibres.finish()
@@ -3556,9 +3652,9 @@ function drawNodes(project,m,ca){
    const pt=nodePoint(node,side)
    const [x,y]=project(pt),r=min(10,max(3.8,m*1.65))
    const grad=ctx.createRadialGradient(x-.32*r,y-.38*r,0,x,y,r)
-   grad.addColorStop(0,'white');grad.addColorStop(.5,tones[id]);grad.addColorStop(1,'#43395b')
+   grad.addColorStop(0,'white');grad.addColorStop(.5,fxTone(selected,id));grad.addColorStop(1,'#43395b')
    ctx.beginPath();ctx.arc(x,y,r,0,2*pi);ctx.fillStyle=grad;ctx.fill()
-   ctx.strokeStyle=tones[id];ctx.lineWidth=1;ctx.stroke()
+   ctx.strokeStyle=fxTone(selected,id);ctx.lineWidth=1;ctx.stroke()
   }
  }
 }
@@ -4763,12 +4859,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.3.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1530'
+const releaseVersion='15.4.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1540'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1530'
+const portableTemplateRevision='nx1540'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4949,7 +5045,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1530'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1540'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -5680,7 +5776,7 @@ function revealWorkspaceModel(){
 function syncWorkspacePair(){
  const title=$('chapterCurrent')
  if(title){
-  title.textContent=nerveName(selected)
+  title.innerHTML=fxDots(fxPairs[selected])+html(nerveName(selected))
   $('chapterOrdinal').textContent=roman[selected]
  }
  for(const item of $('welcomePairs').children){
@@ -5699,7 +5795,7 @@ function openPairDirectory(){
  group.setAttribute('role','group');group.setAttribute('aria-label','Выберите пару')
  el.append(group)
  for(let i=0;i<routes.length;i++){
-  const name=nerveName(i),b=button(group,'<b aria-hidden="true">'+roman[i]+'</b><span>'+html(name)+'<small>'+atlasEntryKinds[routes[i].kind]+'</small></span>',()=>{
+  const name=nerveName(i),b=button(group,'<b aria-hidden="true">'+roman[i]+'</b><span>'+html(name)+'<small>'+fxDots(fxPairs[i])+atlasEntryKinds[routes[i].kind]+'</small></span>',()=>{
    $('modal').close();selectWorkspacePair(i)
    const target=$('mobile').children[i]
    if(target?.getBoundingClientRect().width)target.focus({preventScroll:true})
@@ -5745,8 +5841,10 @@ function initWorkspace(){
   a.href='#atlas/'+(i+1)+'/1'
   a.dataset.pair=String(i)
   a.innerHTML='<b aria-hidden="true">'+roman[i]+'</b><span class="entryName"></span><span class="entryDot" aria-hidden="true"></span>'
-  a.dataset.kind=String(routes[i].kind)
-  a.title=atlasEntryKinds[routes[i].kind]
+  a.dataset.fibres=fxPairs[i]
+  a.querySelector('.entryDot').innerHTML=fxDots(fxPairs[i])
+  a.title=fxText(fxPairs[i])+' волокна'
+  a.setAttribute('aria-description',a.title)
   $('welcomePairs').append(a)
  }
  syncWorkspacePair()
@@ -5921,7 +6019,7 @@ function drawModel(time){
  if(orb&&![1,2,3,5].includes(i))continue
  if(study==='muscle'&&highlight)continue
  if(stem&&(i<2||k>0&&!({4:[13],6:[7],7:[1],8:[3,4],9:[4,5,6],10:[2,3,4],11:[4,5,6,7]}[i]||[]).includes(k)))continue
- for(const [part,group] of highlight&&mode===0?branchSegments(i,k,side):[[lr[side],0]]){
+ for(const [part,group] of branchSegments(i,k,side)){
  let l=part
  let w=max(.95,min(m,3.8))*(k===0?1.48:.9)
 
@@ -5935,12 +6033,12 @@ function drawModel(time){
  if(orb||stem)w=min(w,k===0?3.8:1.75)
  if(i===1||i===4&&k===0)w*=1.33
  if(i===0||i>=8&&k>0)w*=.7
- if(!highlight){ctx.globalAlpha=alpha[3];path(l,near?'#68dce9ad':'#75d9fb52',w*.64);ctx.globalAlpha=1;continue}
+ if(!highlight){ctx.globalAlpha=alpha[3];path(l,fxLine(i,k,group)+(near?'ad':'52'),w*.64);ctx.globalAlpha=1;continue}
  const focus=study==='atlas'&&mode===0?(pickedGroup||stepGroup(step)):0
  const target=focus
  const feedsNode=i===6&&(target===9&&group===8||target===10&&group===6)||i===2&&target===3&&group===2
  const emphasis=feedsNode||(!focus||!group||group===focus)
- const color=exam?tones[0]:tones[group]
+ const color=fxLine(i,k,group)
  const accent=!!focus&&focus===group
  // Symmetric views should give both sides equal contrast.
  const sideOpacity=near?1:1-.4*abs(ca*ct)
@@ -5948,7 +6046,7 @@ function drawModel(time){
  // A soft contact shadow separates similarly colored overlapping branches.
  ctx.globalAlpha=opacity
  path(l,'#1d102c42',min(10,w*1.15)+.85)
- fibres.paint(l,color,opacity,accent)
+ fibres.paint(l,color,opacity,accent,fxLineKey(i,k,group))
  ctx.globalAlpha=1
  }}}
  if(!only&&alpha[3])routes.forEach((v,i)=>{if(i!==selected){wire(i,0,false);wire(i,1,false)}})
@@ -5960,7 +6058,7 @@ function drawModel(time){
    let line=paths[s].path
    if(orb)line=line.filter(p=>p[0]>=31)
    if(line.length<2)continue
-   fibres.paint(line,tones[signalGroup(muscleRoute[detailIndex])||0],sideChoice||s===(ca>=0?1:0)?1:1-.85*abs(ca),false)
+   fibres.paint(line,fxHex[1],sideChoice||s===(ca>=0?1:0)?1:1-.85*abs(ca),false)
   }
  }
  fibres.finish()
@@ -5976,11 +6074,11 @@ function drawModel(time){
  let q=[pos[0],pos[1],pos[2]*(side?1:-1)]
  if(solidNerves)q=nerveAnchor(selected,i,side,q)
  let [x,y]=project(q)
- if(label&&mode===0){ctx.fillStyle='#061423';ctx.beginPath();ctx.arc(x,y,4.2,0,2*pi);ctx.fill();ctx.strokeStyle=tones[stepGroup(i)];ctx.lineWidth=1.6;ctx.stroke()}
+ if(label&&mode===0){ctx.fillStyle='#061423';ctx.beginPath();ctx.arc(x,y,4.2,0,2*pi);ctx.fill();ctx.strokeStyle=fxTone(selected,stepGroup(i));ctx.lineWidth=1.6;ctx.stroke()}
  return [x,y]})
  if(!label)return
  let [x,y]=points[solidNerves&&selected===4&&pickedGroup?pickedGroup:step]
- const tone=tones[pickedGroup||stepGroup(step)]
+ const tone=fxTone(selected,pickedGroup||stepGroup(step))
  if(pickedGroup&&!(selected===4&&solidNerves)){
   const k=branches[selected].paths.findIndex(r=>Array.isArray(r)?r.includes(pickedGroup)&&r[2]===pickedGroup:r===pickedGroup)
   const side=sideChoice?sideChoice-1:ca>=0?1:0
@@ -6155,6 +6253,9 @@ function panel(){
  const guide=document.createElement('button')
  guide.id='cpGuide';guide.innerHTML='Ход ветвей<span>Разобрать по этапам ›</span>';guide.onclick=()=>cpOpen(selected)
  $('branchLegend').before(guide)
+ guide.insertAdjacentHTML('beforebegin',fxKey(selected))
+ if(fxPairs[selected].length>1)a.querySelector('.fxKey').insertAdjacentHTML('beforeend','<small>Цвета на общей модели условно обозначают состав нерва. Выберите тип волокон, чтобы увидеть отдельный путь.</small>')
+ a.querySelectorAll('button[data-fx]').forEach(b=>b.onclick=()=>cpOpen(selected,Number(b.dataset.fx)))
  const lab=button(a,'Практикум',labMenu,'cube','btn labEntry')
  lab.innerHTML=icon('cube')+'<span>Практикум <small>Срезы, ядра и клиника</small></span><b>›</b>'
  guide.after(lab)
@@ -6283,7 +6384,7 @@ function go(m,n=exam?.before.n??selected,focus=null,initialView=null){
 function help(){
  modal('О приложении').innerHTML=atlasAuthors()+`<p><b>Nervi XII</b> связывает 12 глав пособия «Черепные нервы человека» с интерактивной 3D-моделью.</p>
  <p>В «Нервах» кнопка «3D» переключает объёмное изображение и схему. На схеме видны дополнительные ветви и учебные пути волокон. В режиме «Череп» нажмите «Кости», чтобы выделить группу или посмотреть её отдельно. В «Слоях» можно показать дополнительные мышцы головы.</p>
- <p>На схеме золотистый цвет обозначает общий участок или нерв без выделенных ветвей. Отдельные ветви и части различаются по цвету. Цветные метки рядом с названиями повторяют цвета на модели. Остальные пары показаны приглушёнными голубыми линиями. Вращайте модель одним пальцем или левой кнопкой мыши. Меняйте масштаб двумя пальцами или колёсиком. Центр вращения остаётся на месте. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
+ <p>Синий цвет обозначает чувствительные волокна, красный — двигательные, зелёный — парасимпатические, жёлтый — симпатические. Точки у названия показывают собственные компоненты пары. Полосы на общей 3D-модели условно обозначают состав нерва. Для изучения отдельного пути выберите вид волокон в карточке. Симпатические волокна показаны на участке их хода вместе с ветвями V₁. Вращайте модель одним пальцем или левой кнопкой мыши. Меняйте масштаб двумя пальцами или колёсиком. Центр вращения остаётся на месте. Нажмите точку или выберите ориентир в списке. «Ход нерва» подсвечивает путь по модели. В режиме «Рядом с 3D» выбор ориентира меняет иллюстрацию.</p>
  <p>Дважды нажмите на модель, чтобы увеличить масштаб. При максимальном приближении двойное нажатие вернёт исходный масштаб. Выбирайте пару над атласом. На телефоне переключайтесь между «Моделью» и «Разбором». На компьютере панель разбора можно свернуть. На телефоне язык названий, тема и избранное доступны в меню «Инструменты». На компьютере RU / LAT переключает названия. Через звезду можно сохранить ориентир и открыть избранное. В разделе «Экзамен» можно узнать нерв на 3D-модели, определить структуру на рисунке, пройти тест по паре или разобрать клиническую задачу.</p>
  <p>В меню «Слои» регулируйте прозрачность, включайте одну или обе стороны. «Изолировать» скрывает остальные пары. Для возврата к обычному виду снова нажмите соответствующую кнопку.</p>
  <p>В «Ходе ветвей» включите подпись, чтобы связать название с точкой на модели. Нажмите «Собрать путь» и определите каждый ориентир по порядку. Этапы идут в порядке разбора, который может отличаться от направления проведения импульса. В конце можно повторить ошибки или открыть этап на схеме.</p>
@@ -6370,10 +6471,11 @@ const lesionText=[
 function flowKind(n,k){
  // +1 follows the spline, -1 runs towards its beginning, 0 alternates two directions.
  if(n===0||n===1||n===7)return [1,'Чувствительные']
+ if(n===4&&k===28)return [1,fxNames[3]]
  if(n===4)return k>=22&&k<=26?[1,'Двигательные']:[-1,'Чувствительные']
  if(n===6&&k===8||n===8&&k<3||n===8&&k===4||n===9&&[1,2,4].includes(k)||n===11&&k===7)return [-1,'Чувствительные']
  if(n===2&&k===5||n===6&&k>=9||n===8&&k===5||n===9&&k===7)return [1,'Парасимпатические']
- if(n===9&&[0,6].includes(k))return [0,'Смешанные']
+ if(n===9&&[0,3,6].includes(k))return [0,'Смешанные']
  return [1,'Двигательные']
 }
 let flowFrame=0
@@ -6396,6 +6498,7 @@ function flowMessage(){
   if(n===4)sign=k<8?'Возможна потеря чувствительности в части зоны V₁.':k<17?'Возможна потеря чувствительности в части зоны V₂.':k>=22&&k<=26?'Возможна слабость мышцы, получающей эту ветвь.':'Снижение чувствительности в области ветви V₃.'
   if(n===0&&k===2)sign='Нарушение передачи обонятельной информации.'
   if(n===4&&i<2)sign='При проксимальном поражении возможно нарушение чувствительности нескольких зон лица.'
+  if(n===4&&k===28)sign='Возможное нарушение расширения зрачка.'
   if(n===4&&k===27&&i>=2)sign='Возможна утрата чувствительности части твёрдой оболочки.'
   if(n===6&&i===0)sign='Возможна слабость мимических мышц всей половины лица, могут страдать и другие функции VII пары.'
   if(n===9&&k===6&&i<=1)sign='Высокое поражение X пары может нарушить глотание и голосообразование.'
@@ -6447,9 +6550,9 @@ function faceMap(g=1){
  <circle cx="76" cy="124" r="6" fill="#382f54"/></g></defs>
  <path fill="#deddeb" d="M120 7C48 7 28 51 35 125L43 190Q50 220 99 248Q120 259 141 248Q190 220 197 190L205 125C212 51 192 7 120 7Z"/>
  <g stroke="var(--surface)" stroke-width="2" stroke-linejoin="round">
- <path data-g="1" fill="#59c6ef" d="M35 119C28 46 58 7 120 7S212 46 205 119L177 96L188 123Q164 106 142 122L132 124L137 163L120 173L103 163L108 124L98 122Q76 106 52 123L63 96Z"/>
- <path data-g="2" fill="#ff8d78" d="M52 123Q76 106 98 122L108 124L103 163L120 173L137 163L132 124L142 122Q164 106 188 123L176 160L154 199L120 202L86 199L64 160Z"/>
- <path data-g="3" fill="#9ad66c" d="M35 119L63 96L52 123L64 160L86 199L120 202L154 199L176 160L188 123L177 96L205 119L197 173L173 200L167 229Q120 278 73 229L67 200L43 173Z"/>
+ <path data-g="1" fill="#79b6ff" d="M35 119C28 46 58 7 120 7S212 46 205 119L177 96L188 123Q164 106 142 122L132 124L137 163L120 173L103 163L108 124L98 122Q76 106 52 123L63 96Z"/>
+ <path data-g="2" fill="#4697f1" d="M52 123Q76 106 98 122L108 124L103 163L120 173L137 163L132 124L142 122Q164 106 188 123L176 160L154 199L120 202L86 199L64 160Z"/>
+ <path data-g="3" fill="#2372d8" d="M35 119L63 96L52 123L64 160L86 199L120 202L154 199L176 160L188 123L177 96L205 119L197 173L173 200L167 229Q120 278 73 229L67 200L43 173Z"/>
  </g><g pointer-events="none"><use href="#halfLines"/><use href="#halfLines" transform="translate(240 0) scale(-1 1)"/>
  <g fill="#282041" font-size="16" font-family="system-ui" text-anchor="middle" font-weight="700"><text x="120" y="69">V₁</text><text x="153" y="157">V₂</text><text x="120" y="235">V₃</text></g></g></svg>
  <div><div class="labTabs" id="faceKeys"></div><h3 id="faceName"></h3><div id="faceDesc"></div><p class="labNote">Границы условны. Угол нижней челюсти относится к шейному сплетению.</p><div id="faceLinks"></div></div></div>`
@@ -6612,6 +6715,8 @@ function labOpen(index=0,nu=null){
   if(index===4){
    const choose=i=>{
     activeNu=i
+    const mark=layers.find(a=>a.type==='target')
+    if(mark){mark.color=fxRGB[fxNuclei[i]];const dot=$('labLayers')?.children[layers.indexOf(mark)]?.querySelector('i');if(dot)dot.style.background='rgb('+mark.color+')'}
     const [ns,name,lat,p,rad,desc]=labNuclei[i]
     $('labInfo').innerHTML='<b>'+ns.map(n=>roman[n]).join(' · ')+'</b> '+name+'<br><i>'+lat+'</i><p>'+desc+'</p>'
     if(cut)setPlane(axis,p[axis])
@@ -6647,6 +6752,10 @@ function labOpen(index=0,nu=null){
    const a={name,color,opacity,type,keys};layers.push(a)
    const label=document.createElement('label')
    label.innerHTML='<span><i style="background:rgb('+color+')"></i>'+name+'</span><input aria-label="'+name+'" type="range" min="0" max="100" value="'+Math.round(opacity*100)+'">'
+   if(type==='nerve'||type==='nuclei'){
+    const codes=type==='nuclei'?'012':[...new Set(keys.map(id=>fxMesh[id]).join(''))].sort().join('')
+    if(codes)label.querySelector('i').style.background=fxPaint(codes)
+   }
    label.lastChild.oninput=e=>{a.opacity=+e.target.value/100;queue()}
    host.append(label)
   }
@@ -6667,9 +6776,9 @@ function labOpen(index=0,nu=null){
   }else{
    layer('Ствол',[225,164,145],.4,'tissue',['medulla','mesencephalon','pons','cord'])
    layer('Другие ядра',[122,96,185],.62,'nuclei',labNuclei.map((a,i)=>labVolume('labN'+i,a[3],a[4])))
-   layer('Выбрано',[250,177,42],1,'target',[])
+   layer('Выбрано',fxRGB[fxNuclei[activeNu]],1,'target',[])
   }
-  layer('Нервы',[244,166,43],index===4?.23:.98,'nerve',r.nerves)
+  layer('Нервы',[118,124,145],index===4?.23:.98,'nerve',r.nerves)
   queue()
  }
  const fingers=new Map()
@@ -6738,12 +6847,15 @@ function labOpen(index=0,nu=null){
   for(const [j,a] of layers.entries()){
    const {keys,type,color,opacity}=a
    if(type==='nerve'){
-    const nerveItems=id=>(index===0||index===4?[0,1]:[1]).map(s=>[index===0||index===4?nxAtBase('zn'+id+'_'+s,id):'zn'+id+'_'+s,1,({12:[45,185,247],13:[249,101,87],14:[145,218,59],7:[56,189,176],5:[85,196,182],3:[186,131,244]})[id]])
+    const nerveItems=id=>(index===0||index===4?[0,1]:[1]).flatMap(s=>{
+     const key='zn'+id+'_'+s
+     return fxParts(index===0||index===4?nxAtBase(key,id):key,id).map(([name,tint])=>[name,1,tint])
+    })
     render(a,opacity*(focus===-1?1:.13),keys.filter(id=>id!==focus).flatMap(nerveItems),color)
     if(focus!==-1)render(a,opacity,nerveItems(focus),color)
    }else if(type==='target'||type==='nuclei'){
     const arr=type==='target'?['labN'+activeNu]:keys.filter((k,i)=>i!==activeNu)
-    render(a,opacity,arr.flatMap(k=>[[k,1],[k,-1]]),color)
+    render(a,opacity,arr.flatMap(k=>[1,-1].map(side=>[k,side,fxRGB[fxNuclei[+k.slice(4)]]])),type==='target'?fxRGB[fxNuclei[activeNu]]:color)
    }else{
     render(a,opacity*(fossa&&fossa!==j+1?.16:1),keys.map(k=>[type==='bone'?index===3&&k==='tem'?labRight(prefix+k):prefix+k:k,1]),color)
    }
@@ -6805,12 +6917,12 @@ function initFrontispiece(){
  const pick=()=>hover<0?active:hover
  // Native scroll is the timeline. Keep the study camera and cover selection separate.
  const film=$('nxFilm'),screen=$('nxScreen'),list=$('nxList'),dial=art.querySelector('.nxDial')
- const names=['Черепные нервы','Чувствительные','Двигательные','Смешанные']
- const tones=['#ffdaa3','#d2baff','#76e4ff','#ffc765']
- const lights=[[77,61,139],[99,58,158],[26,93,136],[119,67,61]]
- const poses=[[rest,baseTilt],[-1.28,.19],[-.35,-.10],[-.94,.04]]
- const groupsByKind=names.slice(1).map((_,k)=>roman.map((_,n)=>n).filter(n=>routes[n].kind===k))
- const details=['Обоняние','Зрение','Движения глаза и подъём века','Верхняя косая мышца глаза','Чувствительность лица и жевание','Отведение глаза','Мимика и вкус','Слух и равновесие','Вкус и глотание','Глотание и голосообразование','Поворот головы и движения плеч','Движения языка']
+ const names=['Черепные нервы',...fxNames]
+ const tones=['#d3cfff','#60acff','#ff737a','#43e694','#ffdc41']
+ const lights=[[77,61,139],[22,76,151],[126,39,66],[21,103,87],[118,85,32]]
+ const poses=[[rest,baseTilt],[-.87,.14],[-.35,-.10],[-.72,.1],[-.38,-.16]]
+ const groupsByKind=fxNames.map((_,k)=>k===3?[4]:roman.map((_,n)=>n).filter(n=>fxPairs[n].includes(String(k))))
+ const details=['','','Зрачок и аккомодация','','Сопровождают ветви V₁ в глазнице. Показан путь к глазу по длинным ресничным нервам.','','Слёзная и слюнные железы','','Околоушная железа','Сердечные ветви','','']
  const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
  let chapter=-1,pos=0,homePose,watch=false
  const steps=names.map((name,i)=>{
@@ -6820,40 +6932,48 @@ function initFrontispiece(){
  })
  function jump(i){
   if(!watch)return
-  film.scrollTo({top:clamp(i,0,3)*(film.scrollHeight-film.clientHeight)/3,behavior:reduceMotion.matches?'instant':'smooth'})
+  film.scrollTo({top:clamp(i,0,4)*(film.scrollHeight-film.clientHeight)/4,behavior:reduceMotion.matches?'instant':'smooth'})
  }
  function setChapter(i){
   chapter=i
   film.style.setProperty('--tone',tones[i])
-  $('nxIndex').textContent='0'+(i+1)+' / 04   ·   '+(i?'Открыть пару в 3D':'12 пар')
+  $('nxIndex').textContent='0'+(i+1)+' / 05   ·   '+(i?'Открыть путь в 3D':'12 пар')
   $('nxHeadline').textContent=names[i]
   $('nxPrev').disabled=i===0
-  $('nxNext').setAttribute('aria-label',i===3?'Вернуться к началу':'Далее')
-  $('nxNext').querySelector('path').setAttribute('d',i===3?'M3 11a9 9 0 1 1 2.7 7.5M3 4v7h7':'M4 12h16m-7-7 7 7-7 7')
-  $('nxHow').textContent=i===3?'Вернуться к началу':i?'Прокрутите дальше':'Прокрутите или выберите раздел'
+  $('nxNext').setAttribute('aria-label',i===4?'Вернуться к началу':'Далее')
+  $('nxNext').querySelector('path').setAttribute('d',i===4?'M3 11a9 9 0 1 1 2.7 7.5M3 4v7h7':'M4 12h16m-7-7 7 7-7 7')
+  $('nxHow').textContent=i===4?'Вернуться к началу':i?'Прокрутите дальше':'Прокрутите или выберите раздел'
   steps.forEach((s,k)=>s.setAttribute('aria-current',String(i===k)))
   const hadFocus=list.contains(document.activeElement)
   list.replaceChildren()
+  list.className=i===1||i===2?'fxMany':i===4?'fxSym':''
   if(!i)groupsByKind.forEach((group,k)=>{
    const b=document.createElement('button')
    b.type='button';b.onclick=()=>jump(k+1)
-   b.innerHTML='<i style="--dot:'+tones[k+1]+'"></i><span>'+names[k+1]+'<small>'+group.map(n=>roman[n]).join(' · ')+'</small></span>'+arrow
+   b.innerHTML='<i style="--dot:'+tones[k+1]+'"></i><span>'+names[k+1]+'<small>'+(k===3?'С ветвями V₁ к глазу':group.map(n=>roman[n]).join(' · '))+'</small></span>'+arrow
    list.append(b)
   })
   else for(const n of groupsByKind[i-1]){
    const a=document.createElement('a')
    a.href=entries[n].getAttribute('href')
-   a.innerHTML='<b>'+roman[n]+'</b><span>'+html(nerveName(n))+'<small>'+details[n]+'</small></span>'+arrow
-   a.addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)finish()})
+   const j=fxExamples[n].find(j=>cPaths[n][j].fx===String(i-1))
+   const text=i===4?'Длинные ресничные нервы':nerveName(n).replace(/ нерв$/,'')
+   a.innerHTML='<b>'+(i===4?'V₁':roman[n])+'</b><span>'+html(text)+(i>=3?'<small>'+details[n]+'</small>':'')+'</span>'+arrow
+   a.title=cPaths[n][j].title
+   a.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+    finish()
+    window.addEventListener('hashchange',()=>{if(selected===n&&!cp&&location.hash.startsWith('#atlas/'))cpOpen(n,j)},{once:true})
+   })
    list.append(a)
   }
   if(hadFocus)list.firstElementChild.focus({preventScroll:true})
  }
  function timeline(){
-  const q=clamp(3*film.scrollTop/Math.max(1,film.scrollHeight-film.clientHeight),0,3)
+  const q=clamp(4*film.scrollTop/Math.max(1,film.scrollHeight-film.clientHeight),0,4)
   pos=reduceMotion.matches?Math.round(q):q
   if(Math.abs(pos-Math.round(pos))<.003)pos=Math.round(pos)
-  const k=Math.min(2,Math.floor(pos)),v=pos-k,m=v*v*(3-2*v)
+  const k=Math.min(3,Math.floor(pos)),v=pos-k,m=v*v*(3-2*v)
   const mix=(a,b)=>a+(b-a)*m
   const i=Math.round(pos)
   if(i!==chapter)setChapter(i)
@@ -6887,11 +7007,11 @@ function initFrontispiece(){
  film.onclose=()=>{if(!film.open)finish()}
  $('nxExit').onclick=finish
  $('nxPrev').onclick=()=>jump(chapter-1)
- $('nxNext').onclick=()=>jump((chapter+1)%4)
+ $('nxNext').onclick=()=>jump((chapter+1)%5)
  film.addEventListener('scroll',()=>{if(watch)paintSoon()},{passive:true})
  film.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  const goal={ArrowLeft:chapter-1,ArrowRight:chapter+1,ArrowUp:chapter-1,ArrowDown:chapter+1,PageUp:chapter-1,PageDown:chapter+1,Home:0,End:3}[e.key]
+  const goal={ArrowLeft:chapter-1,ArrowRight:chapter+1,ArrowUp:chapter-1,ArrowDown:chapter+1,PageUp:chapter-1,PageDown:chapter+1,Home:0,End:4}[e.key]
   if(typeof goal==='number'){e.preventDefault();jump(goal)}
  }
  function label(){
@@ -6928,7 +7048,7 @@ function initFrontispiece(){
  }
  for(let i=0;i<12;i++){
   const b=document.createElement('button')
-  b.type='button';b.textContent=roman[i]
+  b.type='button';b.textContent=roman[i];b.style.setProperty('--fx',fxPaint(fxPairs[i]))
   b.setAttribute('aria-label','Подсветить · '+roman[i]+' · '+book[i].name)
   b.setAttribute('aria-pressed','false')
   b.onclick=()=>choose(i)
@@ -7003,7 +7123,7 @@ function initFrontispiece(){
    }
    mesh.push({vert,idx,shade,p:new Float32Array(4*n)})
   }
-  const sets=[[0,2],[0],[0,2],[0],[0,8,11,17,20],[0],[0,1,2,3,5],[0],[0,3],[0,1],[0,1],[0]]
+  const sets=[[0,2],[0],[0,2,5],[0],[0,8,17,20,22,28],[0],[0,1,2,3,5,8,9],[0],[0,3,5],[1,5,7],[0,1],[0]]
   curves=cPaths.map((group,n)=>group.map((r,j)=>{
    const {line}=cpLine(r.path,1)
    return {line:line.filter((p,i)=>i%5===0||i===line.length-1),show:sets[n].includes(j)}
@@ -7071,13 +7191,15 @@ function initFrontispiece(){
   const chosen=watch?-1:pick(),unit=scale
   const sources=[],ends=[]
   const project=([a,b,z])=>[w*.5+((a+5)*c+z*s)*scale,h*.505+((b+10)*ct-(z*c-(a+5)*s)*st)*scale]
-  const groups=[new Path2D(),new Path2D(),new Path2D()],glints=new Path2D()
-  const colors=['#cdbaff','#72def6','#ffbe54'],shine=['#f7f1ff','#d6ffff','#fff4bb']
+  const groups=fxNames.map(()=>new Path2D()),glints=new Path2D()
+  const colors=['#288aff','#ff3548','#07d576','#ffd11c'],shine=['#92caff','#ff9aa1','#87ffc1','#fff297']
   for(let n=0;n<12;n++){
    if(chosen>=0&&chosen!==n)continue
-   const group=chosen<0?routes[n].kind:2,linework=groups[group]
    for(const [j,{line,show}] of curves[n].entries()){
     if(chosen<0&&!show&&(!watch||pos<.04))continue
+    if(n===11&&j>=4&&chosen<0)continue
+    for(const role of fxCourses[n][j]){
+    const group=Number(role),linework=groups[group]
     let amount=clamp((progress-(chosen<0?n*.031:.009*j))*1.65,0,1)
     if(progress===1)amount=1
     if(watch){
@@ -7095,7 +7217,8 @@ function initFrontispiece(){
     }
     if(amount<1){glints.moveTo(...p);glints.arc(...p,1.9*unit,0,Math.PI*2)}
     else ends.push([p,group])
-    if(j===0)sources.push(a)
+    if(j===0)sources.push([a,group])
+    }
    }
   }
   for(const [i,lines] of groups.entries()){
@@ -7106,19 +7229,19 @@ function initFrontispiece(){
     g.globalAlpha=1
    }
    stroke('rgba(17,11,51,.83)' ,chosen<0?2.45:3.3)
-   stroke(colors[i],chosen<0?1.52:2.1)
-   stroke(shine[i],chosen<0?.62:1.04)
+   stroke(colors[i],chosen<0?1.86:2.6)
+   stroke(shine[i],chosen<0?.46:.68)
   }
   for(const [p,group] of ends){
    g.beginPath();g.arc(...p,(chosen<0?1.62:1.9)*unit,0,Math.PI*2)
    g.fillStyle=shine[group];g.fill()
   }
-  if(chosen>=0)for(const p of sources){
+  if(chosen>=0)for(const [p,group] of sources){
    g.beginPath();g.arc(...p,3.8*unit,0,Math.PI*2);g.fillStyle='#2c1f56';g.fill()
-   g.lineWidth=1.5*unit;g.strokeStyle='#ffda7c';g.stroke()
+   g.lineWidth=1.5*unit;g.strokeStyle=colors[group];g.stroke()
   }
   if(progress<1||watch){
-   g.fillStyle='#fffbda';g.shadowBlur=unit*5;g.shadowColor='#ffad15';g.fill(glints);g.shadowBlur=0
+   g.fillStyle='#fff';g.shadowBlur=unit*5;g.shadowColor='#d6e3ff';g.fill(glints);g.shadowBlur=0
   }
  }
  function draw(now){

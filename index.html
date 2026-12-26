@@ -290,6 +290,80 @@ html.nxWatching,html.nxWatching body.welcoming{overflow:hidden!important}
  #nxFilm .nxControl{margin-top:0}
 }
 </style>
+<style>
+.fxDots{display:inline-flex!important;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap;vertical-align:middle;line-height:1}
+.fxDots i,#welcome .entryLegend span:before{display:block!important;flex:none;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1px #10163820;margin:0;padding:0}
+.fxDots i{background:var(--fx)!important}
+#welcome .entryLegend{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 16px}
+#welcome .entryLegend span{color:var(--ink);font-weight:500}
+#welcome #welcomePairs a{grid-template-columns:34px minmax(0,1fr) auto}
+#welcomePairs .entryDot{width:auto;height:auto;background:none}
+#nxSky .nxRail button:after{width:7px;height:7px;background:var(--fx);opacity:1;right:-6px;box-shadow:0 0 0 1px #ffffff57}
+#nxSky #nxEast button:after{left:-6px}
+#nxSky .nxRail button.illuminated:after{background:var(--fx);box-shadow:0 0 0 2px #fff}
+#nxSky .nxRail button[aria-pressed=true]{color:white;border-color:#eeeaff88;background:#ffffff20}
+#nxSky #nxPairLink{color:white}
+#nxSky #nxHint svg{stroke:#c7c0ff;fill:#c7c0ff}
+#nxFilm #nxList.fxMany{grid-template-columns:1fr 1fr;column-gap:12px}
+#nxFilm #nxList.fxMany a{gap:4px;font-size:clamp(14px,1.22vw,20px)}
+#nxFilm #nxList.fxMany a b{min-width:2.1em}
+#nxFilm #nxList.fxMany a svg{display:none}
+#nxFilm #nxList.fxMany a span{hyphens:auto}
+#nxFilm #nxHeadline{font-size:clamp(24px,3.8vw,68px)}
+#nxStrip{height:400%}
+#nxFilm #nxList.fxSym a{min-height:74px}
+#nxFilm #nxList.fxSym small{display:block;line-height:1.45}
+#nxFilm #nxList.fxSym a b{font-size:1.1em}
+#nxFilm #nxList button i{border:1px solid #ffffff65}
+#nxFilm #nxList button small{display:block}
+#nxFilm #nxList button{padding-block:3px}
+#nxFilm #nxList button span{font-size:clamp(15px,1.37vw,22px)}
+#nxFilm #nxList button small{font-size:.77em}
+#nxFilm #nxList button i{flex:none}
+#nxFilm #nxList button svg{flex:none}
+#nxFilm #nxList button{gap:6px}
+#details .fxKey{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 12px}
+#details .fxKey button{border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:6px 9px;min-height:34px;font:550 12px/1.3 system-ui;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
+#details .fxKey button:hover{background:var(--soft);border-color:var(--a)}
+#cpTitle .fxDots,.pairDirectoryItem .fxDots{margin-right:7px}
+#cpTitle .fxDots i{display:inline-block!important}
+.fxDots i{font-style:normal}
+@media(max-width:900px){
+ #welcome #welcomePairs a{grid-template-columns:28px minmax(0,1fr) auto;gap:6px}
+ #welcome .entryLegend{gap:5px 10px}
+ #nxFilm #nxList.fxMany a{font-size:13px}
+}
+@media(max-width:740px) and (orientation:portrait){
+ #nxFilm #nxHeadline{font-size:clamp(23px,7.56vw,48px)}
+ #nxFilm #nxList.fxMany a{font-size:clamp(12px,3.54vw,17px)}
+}
+@media(max-width:620px){
+ #welcome .homeIndexTop{display:grid;gap:8px}
+ #welcome .entryLegend{font-size:clamp(11px,3.1vw,13px);grid-template-columns:auto auto}
+ #nxSky .nxRail button:after{right:-3px}
+ #nxSky #nxEast button:after{left:-3px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #nxFilm #nxList button span,#nxFilm #nxList.fxMany a{font-size:clamp(11px,1.85vw,15px)}
+ #nxFilm #nxHeadline{font-size:clamp(19px,3.6vw,32px)}
+ #nxFilm #nxList button small{display:none}
+}
+#nxFilm #nxList.fxMany a{padding:2px 0}
+#nxFilm #nxList.fxMany a b{flex:none}
+#nxFilm #nxList.fxMany a span{min-width:0}
+#nxFilm #nxList.fxMany a:nth-child(odd):last-child{border-bottom:1px solid #c9c4ff30}
+#nxFilm #nxList.fxMany a:nth-last-child(2){border-bottom:1px solid #c9c4ff30}
+#nxFilm #nxList.fxMany a:nth-last-child(3){border-bottom:0}
+@media(max-width:359px){
+ #welcome .entryLegend{font-size:11px;gap:6px}
+ #welcome .entryLegend span{gap:4px}
+ #nxFilm #nxList.fxMany{column-gap:5px}
+ #nxFilm #nxList.fxMany a{font-size:11.5px}
+}
+#chapterCurrent .fxDots{margin-right:5px}
+#chapterCurrent .fxDots i{width:7px;height:7px}
+#details .fxKey small{display:block;color:var(--dim);font:400 12px/1.45 system-ui;flex-basis:100%;margin:2px 0}
+</style>
 </head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="nervi.svg" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>
@@ -371,7 +445,7 @@ html.nxWatching,html.nxWatching body.welcoming{overflow:hidden!important}
     </div>
     <a id="resumeAtlas" href="#atlas" hidden><span>Продолжить изучение</span><strong></strong><small></small></a>
     <section class="homeIndex" aria-labelledby="homeIndexTitle">
-      <div class="homeIndexTop"><div><h2 id="homeIndexTitle">Выбрать пару</h2><p>Откроется модель выбранного нерва.</p></div><div class="entryLegend" aria-label="Типы нервов"><span data-kind="0">Чувствительные</span><span data-kind="1">Двигательные</span><span data-kind="2">Смешанные</span></div></div>
+      <div class="homeIndexTop"><div><h2 id="homeIndexTitle">Выбрать пару</h2><p>Откроется модель выбранного нерва.</p></div><div class="entryLegend" aria-label="Виды волокон"><span style="--type:#1475ff">Чувствительные</span><span style="--type:#ef303e">Двигательные</span><span style="--type:#04ac58">Парасимпатические</span><span style="--type:#ffce09">Симпатические</span></div></div>
       <div id="welcomePairs" role="group" aria-label="Все двенадцать пар"></div>
     </section>
   </div>
