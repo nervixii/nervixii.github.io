@@ -364,6 +364,13 @@ html.nxWatching,html.nxWatching body.welcoming{overflow:hidden!important}
 #chapterCurrent .fxDots i{width:7px;height:7px}
 #details .fxKey small{display:block;color:var(--dim);font:400 12px/1.45 system-ui;flex-basis:100%;margin:2px 0}
 </style>
+<style>
+#paper #inner.read>p,#paper #inner.read>figure{content-visibility:auto;contain-intrinsic-block-size:auto 78px}
+#paper #inner.read>figure{contain-intrinsic-block-size:auto 280px}
+#paper #inner.read>p.legend{contain-intrinsic-block-size:auto 32px}
+#cpDialog #cpTitle{min-width:0}
+#cpDialog #cpStops{overscroll-behavior:contain}
+</style>
 </head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="nervi.svg" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>

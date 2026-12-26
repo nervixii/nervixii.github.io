@@ -280,9 +280,9 @@ add('glossopharyngeus',2,'Вкус и общая чувствительност�
 '9,16,24 8,20,30 6,26,41 -5,32,49 -4,34,58'],[
 ['Продолговатый мозг','Корешки выходят позади оливы, выше X пары.',0,0,45],
 ['Яремное отверстие','Рядом находятся верхний и нижний чувствительные узлы.',0,2,45],
-['Глотка','Шилоглоточная мышца получает двигательную ветвь. Синусная ветвь спускается к сонному синусу.',0,4,45],
+['Глотка','IX пара огибает задний край шилоглоточной мышцы и проходит с ней между верхним и средним констрикторами глотки.',0,4,45],
 ['Корень языка','Язычные ветви проводят вкусовые и общечувствительные сигналы.',0,6,45]])
-add('vagus',2,'Участвует в глотании, голосообразовании и регуляции внутренних органов. Показаны головной и шейный отделы.',[
+add('vagus',2,'Участвует в глотании, голосообразовании и регуляции внутренних органов. Проследите путь от продолговатого мозга до органов живота. Грудные и брюшные органы показаны схематично.',[
 '-26,29,11 -24,29,19 -16,22,27 -12,47,33 -3,66,32 3,93,33 8,125,32',
 '-12,47,33 10,51,24 21,53,16',
 '-3,66,32 6,65,21 10,81,21 15,95,16 15,105,7',
@@ -408,28 +408,52 @@ function initCourses(){
  const ear=[P('-14,4,29 -16,5,22','Внутренний слуховой проход','Центральные отростки чувствительных нейронов идут медиально рядом с VII парой.'),P('-19,9,14 -20,14,11','Мостомозжечковый угол','Волокна входят в ствол мозга у латерального края мостопродолговатой борозды.')]
  add(8,'Улитковая часть','Pars cochlearis',[P('-1,8,39','Улитка','Волосковые клетки спирального органа передают сигнал периферическим отросткам нейронов спирального узла.'),P('-5,8,36 -9,7,33','Дно слухового прохода','Улитковая часть занимает передненижний сектор и направляется к улитковым ядрам.'),...ear],'','#30b9ed')
  for(const upper of [true,false])add(8,upper?'Верхняя преддверная часть':'Нижняя преддверная часть',upper?'Pars superior nervi vestibularis':'Pars inferior nervi vestibularis',[P(upper?'-12,2,41':'-11,9,41',upper?'Маточка и две ампулы':'Мешочек и задняя ампула',upper?'Верхний отдел преимущественно связан с маточкой, передним и латеральным полукружными протоками.':'Нижний отдел преимущественно связан с мешочком и задним полукружным протоком. Лабиринт отдельно не моделируется.'),P(upper?'-12,4,35':'-12,8,35','Преддверный узел','В латеральной части прохода лежат тела биполярных нейронов. Их центральные отростки идут к преддверным ядрам и мозжечку.'),...ear],'','#ff865e')
- const ix=[P('-22,18,10','Продолговатый мозг','Корешки выходят из заднелатеральной борозды выше корешков X пары.'),P('-19,19,17 -16,22,27','Яремное отверстие','Нерв проходит через переднемедиальный отдел отверстия. Верхний чувствительный узел лежит в области отверстия.'),P('-14,27,28','Нижний узел','Расположен сразу под основанием черепа. Отсюда отходит барабанный нерв.')]
- const ph=P('-10,36,28 0,46,23 12,51,21','Боковая стенка глотки','Нерв огибает шилоглоточную мышцу и идёт между верхним и средним констрикторами глотки.')
+ const ix=[P('-22,18,10','Продолговатый мозг','Корешки выходят из заднелатеральной борозды выше корешков X пары.'),
+ P('-22,15,16 -22,15,22 -19,17,26 -16,20,28','Яремное отверстие','IX пара идёт в переднемедиальной части отверстия, кпереди от X и XI пар. Здесь лежит верхний чувствительный узел.'),
+ P('-14,22,28 -12,27,29','Нижний узел','Нижний (каменистый) узел расположен сразу под яремным отверстием. От него отходит барабанный нерв.')]
+ const ixCar=P('-8,35,31','Сосудистый промежуток','Ствол спускается между внутренней сонной артерией и внутренней яремной веной, затем поворачивает вперёд.')
+ const ixSty=P('0,41,34 8,45,35 13,49,32','Шилоглоточная мышца','Нерв огибает задний край шилоглоточной мышцы и идёт по её латеральной поверхности.')
+ const ph=P('18,52,29 22,54,23 26,55,18','Стенка глотки','Вместе с шилоглоточной мышцей нерв проходит между верхним и средним констрикторами глотки.')
  const IX=(a,b,c,d='')=>add(9,a,b,[...ix,...c],d)
- IX('Язычные ветви','Rr. linguales',[ph,P('25,51,17 38,50,12','Корень языка','Общая и вкусовая чувствительность задней трети языка, включая желобовидные сосочки.')],'stylo')
- IX('Миндаликовые ветви','Rr. tonsillares',[ph,P('20,45,19 24,42,18','Миндалина','Ветви образуют сплетение у нёбной миндалины и идут к слизистой нёбных дужек.')])
- IX('Глоточные ветви','Rr. pharyngei',[P('-10,36,28 -2,47,19 4,56,15','Глоточное сплетение','Соединяются с ветвями X пары и симпатического ствола. Обеспечивают чувствительность преимущественно ротоглотки.')],'palPh')
- IX('Ветвь к шилоглоточной мышце','R. musculi stylopharyngei',[P('-9,36,28 2,42,29 13,49,29','Шилоглоточная мышца','Двигательная ветвь подходит к мышце, поднимающей глотку при глотании.')],'stylo')
- IX('Синусная ветвь','R. sinus carotici',[P('-9,41,31 -1,60,31 3,81,31','Сонный синус и сонный клубочек','Нерв Геринга спускается к бифуркации общей сонной артерии. Передаёт сигналы от баро- и хеморецепторов.')])
- IX('Барабанный нерв · путь к околоушной железе','N. tympanicus → n. petrosus minor',[P('-15,22,34 -13,16,40','Барабанное сплетение','Барабанный нерв поднимается по барабанному канальцу к мысу медиальной стенки барабанной полости.'),P('-8,9,36 1,6,29 11,8,23 11,15,23','Малый каменистый нерв','Обычно выходит через овальное отверстие. Преганглионарные волокна переключаются в ушном узле медиальнее V₃.'),P('6,21,32 -3,29,44 -5,35,55','Околоушная железа','После переключения волокна идут с ушно-височным нервом V₃. Ветви лицевого нерва в железе обеспечивают мимику.')])
- const x=[P('-23,25,10','Продолговатый мозг','Корешки выходят позади оливы, ниже IX пары.'),P('-19,24,18 -15,23,28','Яремное отверстие','Здесь расположен верхний чувствительный узел. Рядом проходят IX и XI пары.')]
- const nod=P('-9,32,27','Нижний узел','Узловатый узел лежит ниже основания черепа. В этой области отходят глоточные ветви и верхний гортанный нерв.')
- const neck=P('-4,46,26 -2,68,26 -2,84,26 0,106,32 4,125,32','Шейный отдел','Ствол спускается в сонном влагалище позади промежутка между сонной артерией и внутренней яремной веной.')
+ IX('Язычные ветви','Rr. linguales',[ixCar,ixSty,ph,P('33,56,13 38,56,9','Корень языка','Глубже подъязычно-язычной мышцы ветви достигают задней трети языка. Проводят общую и вкусовую чувствительность, в том числе от желобовидных сосочков.')],'stylo palPh hyog genio')
+ IX('Миндаликовые ветви','Rr. tonsillares',[ixCar,ixSty,ph,P('27,50,17 26,44,16','Нёбная миндалина','Ветви образуют сплетение у нёбной миндалины и идут к слизистой нёбных дужек.')],'stylo palPh')
+ IX('Глоточные ветви','Rr. pharyngei',[ixCar,P('-2,47,19 4,56,15','Глоточное сплетение','Соединяются с ветвями X пары и симпатического ствола. Проводят чувствительность от слизистой ротоглотки.')],'palPh')
+ IX('Ветвь к шилоглоточной мышце','R. musculi stylopharyngei',[ixCar,ixSty,P('13.3,49.3,29.4','Вход в мышцу','Двигательная ветвь подходит к шилоглоточной мышце, поднимающей глотку при глотании.')],'stylo')
+ IX('Синусная ветвь','R. sinus carotici',[ixCar,P('-6,44,31 -1,60,31 3,81,31','Сонный синус и сонный клубочек','Нерв Геринга спускается к бифуркации общей сонной артерии. Передаёт сигналы от баро- и хеморецепторов.')])
+ IX('Барабанный нерв · путь к околоушной железе','N. tympanicus → n. petrosus minor',[P('-15,22,34 -13,16,40','Барабанное сплетение','Барабанный нерв поднимается по барабанному канальцу к мысу медиальной стенки барабанной полости.'),P('-8,9,36 1,6,29 11,8,23','Малый каменистый нерв','От сплетения парасимпатические волокна идут по малому каменистому нерву, обычно выходят через овальное отверстие.'),P('11,15,23','Ушной узел','Преганглионарные волокна переключаются в ушном узле медиальнее V₃.'),P('6,21,32 -3,29,44 -5,35,55','Околоушная железа','После переключения постганглионарные волокна идут с ушно-височным нервом V₃ к железе.')])
+ const x=[P('-24,24,10','Продолговатый мозг','Корешки выходят позади оливы между корешками IX и XI пар.'),P('-25,19,15 -25,16,21 -22,17,26 -19,20,30','Яремное отверстие','Нерв идёт кзади от IX пары. Здесь лежит верхний (яремный) чувствительный узел.')]
+ const nod=P('-16,23,31 -12,32,31','Нижний узел','Узловатый узел лежит ниже основания черепа. В этой области отходят глоточные ветви и верхний гортанный нерв.')
+ const neck=P('-6,46,29 -2,68,26 -2,84,26 0,106,32 4,125,32','Шейный отдел','Ствол спускается в сонном влагалище позади промежутка между сонной артерией и внутренней яремной веной.')
  const sl=P('-2,49,23 6,65,21','Верхний гортанный нерв','Идёт вниз вдоль боковой стенки глотки и делится на внутреннюю и наружную ветви.')
  const X=(a,b,c,m='')=>add(10,a,b,[...x,...c],m)
- X('Ствол на шее и продолжение','N. vagus',[nod,neck,P('7,142,27 10,161,22','Вход в грудную полость','Дальше стволы идут позади корней лёгких к пищеводному сплетению. Через пищеводное отверстие следуют передний (преимущественно левый) и задний (преимущественно правый) стволы. Грудь и живот за пределами модели.')])
+ const inlet=P(['8,144,26 10,164,24 9,181,28','6,139,31 7,150,30'],'Верхнее средостение',['Слева ствол проходит между общей сонной и подключичной артериями, затем по левой стороне дуги аорты.','Справа ствол проходит спереди от правой подключичной артерии. Здесь отходит возвратный гортанный нерв.'])
+ const lung=P(['2,197,32 -10,212,34 -13,230,33','-4,178,28 -8,206,30 -13,229,32'],'Позади корня лёгкого','Ствол проходит позади корня лёгкого своей стороны и отдаёт ветви в лёгочное сплетение. Органы грудной и брюшной полостей показаны схематично.')
+ const oes=P(['-16,246,25 -14,260,11 -9,283,10','-16,246,23 -18,260,10 -17,283,5'],'Пищеводное сплетение','Оба нерва делятся на ветви, которые переплетаются на стенке пищевода. Ниже сплетения в каждом стволе есть волокна с обеих сторон.')
+ const trunk=P(['3,312,7 11,337,12','-11,312,-3 -5,337,-9'],'Блуждающие стволы',['В передний ствол в основном входят волокна левого нерва. Он прилежит к передней поверхности пищевода.','Задний ствол преимущественно образован волокнами правого нерва и лежит на задней поверхности пищевода.'])
+ const hiatus=P(['21,356,16 25,371,22','3,356,-16 8,371,-22'],'Диафрагма · T10','Вместе с пищеводом оба ствола проходят через пищеводное отверстие диафрагмы, обычно на уровне T10.')
+ const gastric=P(['32,386,23 44,404,17 56,419,7 56,423,-9','10,386,-23 15,400,-17 25,415,-8 34,422,9'],'Желудочные ветви',['Передние желудочные ветви идут вдоль малой кривизны к передней стенке желудка и привратнику. От переднего ствола отходят также печёночные ветви.','Задние желудочные ветви идут к задней стенке желудка. От заднего ствола также отходят чревные ветви.'])
+ const chest=[nod,neck,inlet,lung], vagalNet=[...chest,oes]
+ const abdomen=[...vagalNet,trunk,hiatus]
+ X('Полный ход блуждающего нерва','N. vagus → trunci vagales',[...abdomen,gastric])
  X('Ушная ветвь','R. auricularis',[P('-17,23,36 -20,22,47','Сосцевидный каналец','От верхнего узла ветвь идёт через височную кость и выходит через барабанно-сосцевидную щель.'),P('-18,22,56 -15,21,64','Наружный слуховой проход','Обеспечивает чувствительность части его стенки, ушной раковины и наружной поверхности барабанной перепонки.')])
  X('Менингеальная ветвь','R. meningeus',[P('-18,21,26 -26,17,32 -40,13,39','Задняя черепная ямка','Возвратная ветвь от области верхнего узла идёт к твёрдой оболочке задней черепной ямки.')])
  X('Глоточные ветви','Rr. pharyngei',[nod,P('-5,41,24 5,52,16 11,58,14','Глоточное сплетение','В сплетении соединяются с IX парой и симпатическими ветвями. Иннервируют большинство мышц глотки и мягкого нёба. Исключения — шилоглоточная мышца и мышца, напрягающая нёбную занавеску.')],'palPh')
  X('Внутренняя ветвь верхнего гортанного','R. internus n. laryngei superioris',[nod,sl,P('13,77,18 16,85,13 12,89,8','Щитоподъязычная мембрана','Прободает мембрану с верхними гортанными сосудами. Обеспечивает чувствительность слизистой преимущественно выше голосовых складок.')])
  X('Наружная ветвь верхнего гортанного','R. externus n. laryngei superioris',[nod,sl,P('10,81,21 15,95,16 15,105,7','Перстнещитовидная мышца','Ветвь спускается по нижнему констриктору глотки к мышце, натягивающей голосовые складки.')],'larynx')
- X('Возвратный гортанный нерв','N. laryngeus recurrens',[nod,neck,P(['8,144,26 10,164,24 9,189,25 1,199,20','6,139,31 7,150,30 4,156,25'],'Возвратная петля',['Слева нерв огибает дугу аорты рядом с артериальной связкой. Грудной отрезок петли показан условно, без модели грудной клетки.','Справа нерв огибает снизу правую подключичную артерию у корня шеи. Смените сторону, чтобы сравнить уровень петли.']),P(['-5,194,14 -7,165,11 -6,144,10 -5,132,11 -4,116,12 0,104,10','-3,154,20 -5,145,13 -5,132,11 -4,116,12 0,104,10'],'Нижний гортанный нерв','Поднимается вблизи трахеопищеводной борозды. В гортани иннервирует все внутренние мышцы, кроме перстнещитовидной, и слизистую ниже голосовых складок.')],'larynx')
- X('Шейные сердечные ветви','Rr. cardiaci cervicales',[nod,P('-4,46,26 -2,68,26','Отхождение от ствола','На разных уровнях шеи отделяются верхние и нижние шейные сердечные ветви.'),P('4,94,22 9,123,17 13,157,12','К сердечному сплетению','Ветви спускаются в грудную полость. Здесь показано направление одной из них. Само сплетение за пределами модели.')])
+ X('Возвратный гортанный нерв','N. laryngeus recurrens',[nod,neck,inlet,P(['9,190,25 1,199,20 -5,194,16','6,155,30 -1,161,26 -6,156,22'],'Возвратная петля',['Слева нерв огибает дугу аорты снизу у артериальной связки.','Справа нерв огибает снизу правую подключичную артерию.']),P(['-5,169,11 -5,142,10 -4,120,9','-5,143,12 -4,120,9'],'Трахеопищеводная борозда','Нерв поднимается к гортани вблизи борозды между трахеей и пищеводом, отдаёт трахеальные и пищеводные ветви.'),P('0,106,10 8,96,9','Нижний гортанный нерв','Входит в гортань позади перстнещитовидного сустава. Иннервирует внутренние мышцы, кроме перстнещитовидной, и слизистую ниже голосовых складок.')],'larynx')
+ const cardiac=P('10,200,9 14,211,4','Сердечное сплетение','В сплетении ветви обоих нервов соединяются с симпатическими сердечными нервами. Показан путь парасимпатических волокон.')
+ X('Шейные сердечные ветви','Rr. cardiaci cervicales',[nod,P('-6,46,29 -2,68,26','Отхождение от ствола','На разных уровнях шеи отделяются верхние и нижние шейные сердечные ветви.'),P('4,94,22 9,123,17 13,157,12','Вход в грудную полость','Ветви спускаются в средостение.'),cardiac])
+ X('Грудные сердечные ветви','Rr. cardiaci thoracici',[nod,neck,inlet,P(['13,192,16','-1,177,20 5,193,15'],'Под дугой аорты','Ветви направляются к сердечному сплетению вблизи бифуркации трахеи.'),cardiac])
+ X('Лёгочные ветви','Rr. pulmonales',[...chest,P('-5,228,45 0,232,54','Лёгочное сплетение','Нервные волокна формируют сплетения у корня лёгкого. Ветви сопровождают бронхи.'),P('1,242,65 -1,260,70','Внутрилёгочные ветви','Показан пример распределения волокон вдоль бронхиального дерева.')])
+ X('Пищеводные ветви','Rr. oesophagei',[...vagalNet,P(['-4,294,3 -4,310,1','-17,296,-10 -12,309,-13'],'Стенка пищевода','Из сплетения ветви идут в стенку пищевода. В его нижнем отделе вновь формируются стволы.')])
+ // Follow the same target beyond the plexus, regardless of which side is selected.
+ const along=(a,b)=>{const pair=[a.points[b],a.points[b].split(' ').map(v=>{let [x,y,z]=v.split(',');return [x,y,-z].join(',')}).join(' ')];return P(b?pair.reverse():pair,a.name,a.info[b])}
+ const via=b=>[...vagalNet,along(trunk,b),along(hiatus,b)]
+ X('Передние желудочные ветви','Rr. gastrici anteriores',[...via(0),along(gastric,0)])
+ X('Задние желудочные ветви','Rr. gastrici posteriores',[...via(1),along(gastric,1)])
+ X('Печёночные ветви','Rr. hepatici',[...via(0),P(['29,376,10 35,380,-14 35,389,-42','29,376,-10 35,380,14 35,389,42'],'Ворота печени','От переднего ствола ветви идут в малом сальнике к печёночному сплетению у ворот печени.')])
+ const cel=P(['4,379,11 0,390,-3','4,379,-11 0,390,3'],'Чревные ветви','От заднего ствола ветви идут к чревному сплетению и распространяются с его ветвями. Парасимпатические волокна не переключаются в чревных узлах.')
+ X('Чревные ветви · кишечник','Rr. coeliaci',[...via(1),cel,P(['2,407,-3 17,430,4 26,451,-5','2,407,3 17,430,-4 26,451,5'],'Верхнее брыжеечное сплетение','Дальнейшее распределение идёт через сплетения к тонкой кишке и производным средней кишки вплоть до проксимальных двух третей поперечной ободочной кишки. Показано направление волокон.')])
  const xi=[P('-32,94,9 -32,70,10','Спинномозговые корешки','Корешки от верхних шейных сегментов, обычно C1–C5 или C6, собираются в восходящий ствол.'),P('-30,46,10 -28,30,10','Большое затылочное отверстие','Через него спинномозговая часть входит в полость черепа.'),P('-24,22,18 -18,23,29','Яремное отверстие','Ствол поворачивает латерально и выходит из черепа рядом с IX и X парами.'),P('-12,38,34 -7,54,38','Грудино-ключично-сосцевидная мышца','Нерв подходит к глубокой поверхности мышцы. Его отношение к внутренней яремной вене вариабельно.')]
  add(11,'К грудино-ключично-сосцевидной мышце','N. accessorius · ramus muscularis',[...xi,P('-8,67,40 0,90,39 8,106,39','Внутримышечные ветви','Ветви входят в мышцу, которая при одностороннем сокращении поворачивает лицо в противоположную сторону.')],'scm')
  add(11,'К трапециевидной мышце','N. accessorius · ramus externus',[...xi,P('-12,68,38 -25,85,38 -36,99,39','Задний треугольник шеи','Ствол выходит у заднего края мышцы и пересекает треугольник по поверхности мышцы, поднимающей лопатку.'),P('-46,113,41 -54,126,43','Трапециевидная мышца','Ветви расходятся на глубокой поверхности мышцы и участвуют в движениях лопатки.')],'scm trap trapMid')
@@ -456,6 +480,12 @@ function initCourses(){
  add(12,'Менингеальная ветвь с шейными волокнами','R. meningeus',[...firstCervical,P('-13,35,24 -15,25,14','Канал подъязычного нерва','Чувствительные волокна верхних шейных нервов следуют обратно к каналу вместе с XII парой.'),P('-22,22,14 -33,19,17','Твёрдая оболочка','Ветвь распределяется в задней черепной ямке. Она не относится к двигательным волокнам ядра XII пары.')])
 }
 initCourses()
+for(const [title,text,pos] of [
+ ['Корень лёгкого','Ствол идёт позади корня лёгкого, отдавая лёгочные ветви.',[-13,229,32]],
+ ['Пищеводное сплетение','Ветви обоих нервов образуют сплетение на пищеводе. Ниже формируются передний и задний стволы.',[-17,283,5]],
+ ['Диафрагма · T10','Стволы идут через пищеводное отверстие. Передний образован преимущественно левым нервом, задний — правым.',[8,371,-22]],
+ ['Брюшные ветви','Передний ствол даёт передние желудочные и печёночные ветви, задний — задние желудочные и чревные.',[34,422,9]]
+])routes[9].steps.push({title,text,pos,img:49})
 // The key identifies a functional component, independently of branch order.
 // A hitchhiking sympathetic segment belongs to a pathway and not to a CN root.
 const fxNames=['Чувствительные','Двигательные','Парасимпатические','Симпатические']
@@ -487,6 +517,7 @@ cPaths[4].push({n:4,title:'V₁ · Симпатические волокна к 
  {points:fxCiliary[3].points.split(' ').slice(1).join(' '),name:'Длинные ресничные нервы',info:'Здесь выделены только симпатические волокна. Чувствительные волокна этих же нервов показаны в отдельном пути V₁.'},
  {points:fxCiliary[4].points,name:'Вход в глазное яблоко',info:'Волокна проходят через склеру. Далее они достигают мышцы, расширяющей зрачок. Внутриглазной участок на схеме не показан.'}
 ]})
+fxCourses[9].push('2','02','02','02','02','02','02')
 cPaths.forEach((items,n)=>items.forEach((r,j)=>{
  r.fx=fxCourses[n][j];r.tone=fxHex[r.fx[0]]
 }))
@@ -536,7 +567,7 @@ function fxParts(key,id){
  ix.forEach((indices,j)=>{
   if(!indices.length)return
   const name=key+'Fx'+j
-  solids[name]={vertices:v,idx:new f.constructor(indices)}
+  solids[name]={vertices:v,idx:new f.constructor(indices),source:src}
   src.fxParts.push([name,fxRGB[j]])
  })
  return src.fxParts
@@ -650,6 +681,7 @@ function cameraFit(W,H,kind,orb,stem,extended,level){
   const span=nxMode===1?(W<500?136:151):nxFields[selected][4]
   return max(.06,min((W-24)/span,(H-nxTop(W,H)-48)/span))
  }
+ if(kind==='atlas'&&fullVagus())return max(.06,min((W-24)/365,max(96,H-116)/625))
  if(kind==='atlas'&&selected>=9&&selected<=10&&!exam)return max(.08,min((W-26)/265,(H-124)/333))
  if(kind==='base'&&soloBone())return min(W-36,max(76,H-148))/boneFit[boneView][1]
  // Use the area between the top controls and the view bar on short screens.
@@ -888,7 +920,7 @@ function createMuscleRenderer(){
    buffer(tissue.vertices)
    for(let i=0;i<2;i++){
     gl.enableVertexAttribArray(i)
-    gl.vertexAttribPointer(i,3,gl.SHORT,false,12,i*6)
+    const bytes=tissue.vertices.BYTES_PER_ELEMENT;gl.vertexAttribPointer(i,3,bytes===4?gl.FLOAT:gl.SHORT,false,6*bytes,3*i*bytes)
    }
    if(tissue.muscle){
     buffer(tissue.fibres??=fascicles(name,tissue.vertices))
@@ -1206,7 +1238,10 @@ function muscleId(name){
 function raster(name,rgb,side,cam,depth,pixel,active=false){
  const tissue=solids[name]
  const {vertices:v,idx:f}=tissue
- const p=tissue.screen??=new Float32Array(v.length/6*4)
+ const basis=tissue.source||tissue
+ const p=basis.screen??=new Float32Array(v.length/6*4)
+ const reuse=tissue.source&&cam.lastBasis===basis&&cam.lastSide===side
+ cam.lastBasis=basis;cam.lastSide=side
  const {w,h,cx,cy,ca,sa,ct,st,m}=cam
  const [px,py,pz]=cam.pivot||[0,0,0]
  const ao=tissue.ao,osseous=isBone(name,tissue)
@@ -1218,7 +1253,7 @@ function raster(name,rgb,side,cam,depth,pixel,active=false){
  const grain=tissue.muscle?(tissue.fibres??=fascicles(name,v)):null
  const contrast=.038*min(1,(cam.textureScale??m)/4)
  const partial=cam.cut?0.57:1
- for(let j=0,k=0;j<v.length;j+=6,k+=4){
+ if(!reuse)for(let j=0,k=0;j<v.length;j+=6,k+=4){
   const x=v[j]/128-px,y=v[j+1]/128-py,z=v[j+2]*side/128-pz
   const hor=x*ca+z*sa,front=z*ca-x*sa,d=front*ct+y*st,s=m*690/(690-d)
   p[k]=cx+hor*s;p[k+1]=cy+(y*ct-front*st)*s;p[k+2]=d
@@ -1428,6 +1463,110 @@ function eyeLayer(){
 function sceneGPU(){
  return (study==='muscle'||(zReal()&&solids.zn0_0)||(study==='brain'&&alpha[4]<=.005))?getMuscleRenderer():null
 }
+function fullVagus(){
+ return selected===9&&study==='atlas'&&!nxOn()&&!pickedGroup
+}
+// Schematic landmarks in the head model's axes. Only allocated on first use.
+function torsoMeshes(){
+ if(solids.vAir)return
+ const N=32
+ function loft(name,rings){
+  const vertices=[],idx=[]
+  for(let i=0;i<rings.length;i++)for(let j=0;j<N;j++){
+   const [x,y,z,rx,rz]=rings[i],a=2*pi*j/N,u=cos(a),v=sin(a)
+   const prev=rings[max(i-1,0)],next=rings[min(i+1,rings.length-1)]
+   const dx=next[0]-prev[0]+u*(next[3]-prev[3]),dz=next[2]-prev[2]+v*(next[4]-prev[4]),dy=next[1]-prev[1]
+   const normal=[u*rz*dy,-u*rz*dx-v*rx*dz,v*rx*dy],len=30000/max(.01,Math.hypot(...normal))
+   vertices.push(128*(x+rx*u),128*y,128*(z+rz*v),...normal.map(q=>q*len))
+   if(i){const k=i*N+j,l=i*N+(j+1)%N;idx.push(k-N,k,l-N,l-N,k,l)}
+  }
+  solids[name]={vertices:new Float32Array(vertices),idx:new Uint16Array(idx)}
+ }
+ loft('vAir',[[6,104,0,9,10],[4,145,0,10,10],[3,190,0,10,10],[3,202,0,9,9]])
+ loft('vBronch',[[3,192,1,1,2],[3,200,7,9,12],[2,211,22,8,14],[1,225,47,7,14],[0,237,59,2,3]])
+ loft('vOes',[[-10,103,0,5,8],[-14,179,0,6,9],[-16,240,0,7,10],[-14,276,-2,7,10],[-4,312,-5,7,10],[12,356,-16,9,10],[18,376,-23,10,12]])
+ loft('vLung',[[-14,149,50,1,1],[-12,157,51,19,17],[-12,177,56,36,26],[-11,207,67,51,33],[-12,241,78,59,33],[-11,267,83,63,36],[-11,301,88,68,39],[-13,330,89,65,41],[-16,345,91,55,38],[-21,353,96,44,32],[-28,359,101,21,20],[-35,360,104,1,1]])
+ loft('vHeart',[[28,211,-4,1,1],[27,224,-4,18,23],[30,242,-6,32,41],[34,265,-10,40,52],[38,284,-17,40,52],[43,303,-27,34,41],[47,322,-43,18,23],[49,330,-51,1,1]])
+ loft('vDiaphragm',[[4,328,0,2,2],[4,331,0,24,44],[4,337,0,46,76],[4,347,0,62,104],[4,360,0,73,125],[4,369,0,78,129]])
+ loft('vLiver',[[25,339,52,1,1],[25,345,52,26,38],[26,356,49,44,57],[29,373,40,50,77],[29,389,53,48,64],[27,405,72,37,43],[23,424,89,17,17],[21,430,94,1,1]])
+ loft('vStomach',[[21,355,-67,1,1],[21,362,-66,18,20],[23,378,-55,28,40],[25,399,-53,33,40],[34,420,-48,32,39],[43,437,-37,25,33],[44,448,-32,17,27],[45,454,-32,1,1]])
+ loft('vPylorus',[[45,415,21,1,3],[46,421,15,12,22],[46,430,3,14,30],[46,442,-6,11,26],[46,448,-13,1,2]])
+}
+// Cranial cut planes and the small background paths share the course coordinates.
+function lowerMesh(n,side){
+ const key='lower'+n+'_'+side
+ if(solids[key])return key
+ const vertices=[],idx=[],N=8
+ const norm=a=>{const scale=1/(Math.hypot(...a)||1);return a.map(x=>x*scale)}
+ const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
+ for(const [j] of cPaths[n].entries()){
+  if(n===9&&j>7)break
+  const {line,ids}=lowerLine(n,j,side)
+  const start=(n===8?[0,5,3,4,3,2]:[0,1,1,2,2,3,4,3])[j]
+  let prev=null,axis=[0,0,1]
+  for(let i=ids[start];i<line.length;){
+   const p=line[i]
+   if(p[1]>205)break
+   const dir=norm(line[min(i+1,line.length-1)].map((q,k)=>q-line[max(0,i-1)][k]))
+   const up=norm(cross(dir,axis));axis=norm(cross(up,dir))
+   const t=vertices.length/6,r=j?.49:n===9?.99:.76
+   for(let k=0;k<N;k++){
+    const a=2*pi*k/N,rad=axis.map((q,d)=>q*cos(a)+up[d]*sin(a))
+    vertices.push(...p.map((q,d)=>Math.round((q+r*rad[d])*128)),...rad.map(q=>Math.round(q*30000)))
+    const v=(k+1)%N
+    if(prev!=null)idx.push(prev+k,t+k,prev+v,prev+v,t+k,t+v)
+   }
+   prev=t
+   if(i===line.length-1)break
+   i=min(line.length-1,i+max(1,Math.floor(nerveSteps/5)))
+  }
+ }
+ solids[key]={vertices:new Int16Array(vertices),idx:new Uint16Array(idx)}
+ return key
+}
+
+function lowerLine(n,j,side){
+ const r=cPaths[n][j]
+ if(!r.geo)r.geo=[]
+ return r.geo[side]??=cpLine(r.path,side)
+}
+function lowerBranch(n,g){
+ return (n===8?[0,0,4,2,3,5]:[0,3,4,1])[g]||0
+}
+function lowerPoint(n,i,side){
+ const {stops}=lowerLine(n,0,side)
+ return stops[(n===8?[0,1,5,6]:[0,1,3,4,5,6,8,9])[i]]||stops[0]
+}
+function paintLower(W,H,m,project,ca){
+ const n=selected,painter=beginFibres(W,H,m,project)
+ const starts=n===8?[0,5,3,4,3,2]:[0,1,1,2,2,3,4,3,4,5,6,6,6,8,8]
+ const sides=sideChoice?[sideChoice-1]:[0,1]
+ for(const side of sides){
+  const opacity=sideChoice||side===(ca>=0?1:0)?1:1-.73*abs(ca)
+  for(const [j,r] of cPaths[n].entries()){
+   const active=pickedGroup&&(j===lowerBranch(n,pickedGroup)||n===9&&pickedGroup===2&&j===5)
+   if(pickedGroup&&!active&&j)continue
+   if(n===9&&!pickedGroup&&(j===11||j===12||j>=13&&side!==j-13))continue
+   const {line,ids}=lowerLine(n,j,side)
+   const cut=nxOn()?(nxMode===1?35:n===9?167:120):Infinity
+   let start=active?0:ids[starts[j]],end=line.length
+   if(cut!==Infinity){
+    if(line[start][1]>cut&&!(n===9&&j===6&&nxMode===2))continue
+    if(n===9&&j===6&&nxMode===2){start=ids[5];while(start<end&&line[start][1]>167)start++}
+    else{const stop=line.findIndex((v,i)=>i>=start&&v[1]>cut);if(stop>=0)end=stop}
+   }
+   if(end<=start+1)continue
+   const ink=(i,k,code)=>painter.paint(line.slice(i,k),fxHex[code[0]],opacity*(pickedGroup&&!active?.23:1),!!active,code)
+   if(!j){
+    const split=min(end,ids[4]+1)
+    ink(0,split,'012')
+    if(split<end)ink(split-1,end,n===8?'0':'02')
+   }else ink(start,end,r.fx)
+  }
+ }
+ painter.finish()
+}
+
 function anatomy(ctx,W,H,cam){
  bonePlane=null;muscleHitMap=null
  const specimen=study==='base',mus=study==='muscle'
@@ -1653,6 +1792,21 @@ function anatomy(ctx,W,H,cam){
   }
   return
  }
+ if(cam.course?cam.course.longX:fullVagus()){
+  torsoMeshes()
+  const strength=cam.course?1:max(0,min(1,alpha[4]*1.8))
+  group(.42*strength,()=>{
+   for(const side of [-1,1])shape('vLung',[191,121,135],side)
+   shape('vHeart',[167,69,76]);shape('vDiaphragm',[123,155,167])
+   shape('thoracic',ivory)
+   for(const side of [-1,1])shape('clavicle',ivory,side)
+  })
+  group(.6*strength,()=>{
+   shape('vAir',[178,172,140]);for(const side of [-1,1])shape('vBronch',[193,179,156],side)
+   shape('vOes',[187,109,91]);shape('vLiver',[145,76,65])
+   shape('vStomach',[222,142,115]);shape('vPylorus',[222,142,115])
+  })
+ }
  if(cam.course){
   const {n,r,side}=cam.course,d=side?1:-1
   const suffix=wholeSkullComplete()?'':'Lite'
@@ -1686,6 +1840,18 @@ function anatomy(ctx,W,H,cam){
   })
   return
  }
+ const stable=study==='atlas'&&zReal()&&solids.zn0_0&&!nxOn()&&!clinicalModelOpen&&!fingers.size&&!zoomTarget&&!fullVagus()&&alpha[5]===0
+ const frameKey=stable?[w,h,W,H,cam.centerY,cam.ca,cam.sa,cam.ct,cam.st,cam.m,cam.pivot,sideChoice,bone,+!!fade,alpha[0],+!!gpu].join('|'):null
+ if(stable&&baseFrame?.key===frameKey&&baseFrame.skull===solids.consensus&&baseFrame.neck===solids.cervix&&baseFrame.arch===solids.arch){
+  ctx.drawImage(baseFrame.canvas,0,0,W,H)
+ }else{
+ const destination=ctx
+ if(stable){
+  if(!baseFrame)baseFrame={canvas:document.createElement('canvas')}
+  const layer=baseFrame.canvas,sw=destination.canvas.width,sh=destination.canvas.height
+  if(layer.width!==sw||layer.height!==sh){layer.width=sw;layer.height=sh}
+  ctx=layer.getContext('2d');ctx.setTransform(sw/W,0,0,sh/H,0,0);ctx.clearRect(0,0,W,H)
+ }
  group(bone,skull)
  if(!gpu&&bone>.01&&solids.consensus&&(study!=='atlas'||!zReal()||!solids.zn0_0)){
   if(!boneShadow||boneShadow.length!==depthBuf.length)boneShadow=new Float32Array(depthBuf.length)
@@ -1693,6 +1859,10 @@ function anatomy(ctx,W,H,cam){
   bonePlane={data:boneShadow,w,h,ratio,bone}
  }
  group(alpha[0]*(fade?.4:1),support)
+ if(stable){
+  ctx=destination;ctx.drawImage(baseFrame.canvas,0,0,W,H);Object.assign(baseFrame,{key:frameKey,skull:solids.consensus,neck:solids.cervix,arch:solids.arch})
+ }
+ }
  if(solids.brain)group(alpha[1]*(fade?.4:1),neural)
  if(!zReal()&&solids.ganglion&&!stem&&(selected===4||study==='atlas'))group(selected===4?.94:.24,()=>{
   for(let side of sides)shape('ganglion',fxRGB[0],side)
@@ -1704,8 +1874,9 @@ function anatomy(ctx,W,H,cam){
   const paths=selected===4?[4,12,13,14]:[selected],active=selected===4?(pickedGroup||stepGroup(step)):0
   c.nerve=true
   const paintNerve=(id)=>{
+   if((id===8||id===9)&&id===selected)return
    for(const side of sides){
-    const key='zn'+id+'_'+(side>0?1:0),selectedPath=paths.includes(id)
+    const key=id===8||id===9?lowerMesh(id,side>0?1:0):'zn'+id+'_'+(side>0?1:0),selectedPath=paths.includes(id)
     const dim=sides.length===2&&!nxOn()&&selectedPath?.37*min(1,max(0,-side*cam.ca*cam.ct)):0
     const detail=selectedPath?nxSmooth(key):key
     for(const [part,rgb] of fxParts(nxOn()&&nxMode===1?nxAtBase(detail,id):detail,id)){
@@ -1716,6 +1887,7 @@ function anatomy(ctx,W,H,cam){
   if(!only&&alpha[3]>.005)group(alpha[3],()=>{
    for(let id=0;id<15;id++)if(!paths.includes(id))paintNerve(id)
   })
+  if(selected===8||selected===9)return
   ctx.save()
   if(active)group(.155,()=>paths.forEach((id,j)=>{if(j&&active!==j)paintNerve(id)}))
   ctx.shadowColor='#43233399';ctx.shadowBlur=min(6,2.7*screenRatio(W,H));ctx.shadowOffsetY=1.35
@@ -1728,6 +1900,7 @@ function anatomy(ctx,W,H,cam){
 
 // Reuse a projection only at the exact same camera and pixel grid.
 let backdrop,backKey='',cachedView
+let baseFrame=null
 function sceneSurface(ctx,W,H,cam,dpr){
  if((!cam.course&&sceneGPU())||!hasScene()){
   backKey=''
@@ -1737,7 +1910,7 @@ function sceneSurface(ctx,W,H,cam,dpr){
  const course=cam.course
  const key=[course?[course.n,course.k,course.side]:'main',W,H,dpr,resolution,cam.m,study,cam.ca,cam.sa,cam.ct,cam.st,cam.pivot,selected,sideChoice,
   detailIndex,neckLevel,neckIndex,focused,orbitalView(),stemView(),
-  study==='base'?[skullWhole,skullJaw,skullOrbits,boneView]:false,headContext,zReal(),nxMode,step,pickedGroup,only,
+  study==='base'?[skullWhole,skullJaw,skullOrbits,boneView]:false,headContext,zReal(),nxMode,selected===4?step:!!stepGroup(step),pickedGroup,only,!!exam,!!clinicalModelOpen,!!stageTimer,
   alpha[0],alpha[1],eyeLayer(),alpha[3],alpha[4],alpha[5],geometryVersion].join('|')
  const w=ctx.canvas.width,h=ctx.canvas.height
  if(key!==backKey){
@@ -1753,6 +1926,7 @@ function sceneSurface(ctx,W,H,cam,dpr){
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(backdrop,0,0);ctx.restore()
 }
 function releaseSurfaces(){
+ if(baseFrame){baseFrame.canvas.width=0;baseFrame=null}
  if(typeof muscleRenderer!=='undefined'&&muscleRenderer)muscleRenderer.release()
  if(backdrop)backdrop.width=0
  if(paintSurface)paintSurface.width=0
@@ -1954,6 +2128,7 @@ function stemView(){return study==='brain'&&closeView}
 function orbitalView(){return study==='muscle'&&closeView}
 function focusPoint(){
  if(nxOn())return nxCenter()
+ if(fullVagus())return [0,185,0]
  if(soloBone())return boneFit[boneView][0]
  if(neckView())return neckLevel===3?[-52,44,0]:neckLevel?[-52,94,0]:[0,41,0]
  if(stemView())return [-21,16,0]
@@ -2183,12 +2358,12 @@ function neededLayers(){
  const list=[]
  if(cp||alpha[0]>.01||study==='muscle'||selected===4)list.push('frame')
  if(cp||alpha[1]>.01||study==='brain')list.push('neural')
- if(alpha[5]>.01||study==='muscle'||cp||nxOn()&&nxMode===2&&nxFields[selected][8].length>0)list.push('muscles')
+ if(alpha[5]>.01||study==='muscle'||cp?.r?.targets.length||nxOn()&&nxMode===2&&nxFields[selected][8].length>0)list.push('muscles')
  return list
 }
 let zDetailPending=false,zDetailFailed=false
 function upgradeNerves(){
- if(loadingAnatomy&&missingLayers.has('nerves')||!zReal()||resolution==='eco'||zDetailPending||zDetailFailed||!solids.zn0_0||solids.zn0_0!==solids['~zn0_0']||navigator.connection?.saveData&&resolution!=='full')return
+ if((selected===8||selected===9)&&!exam&&!clinicalModelOpen&&alpha[3]<.12||loadingAnatomy&&missingLayers.has('nerves')||!zReal()||resolution==='eco'||zDetailPending||zDetailFailed||!solids.zn0_0||solids.zn0_0!==solids['~zn0_0']||navigator.connection?.saveData&&resolution!=='full')return
  zDetailPending=true
  modelFile('aa13-nerves.bin').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(b=>{
   decodeModels(b);request()
@@ -2204,6 +2379,9 @@ function refreshGeometry(){
 }
 async function loadAnatomy(retry=false){
  if(loadingAnatomy)return
+ if(!solids.consensus)installStarter()
+ if(!retry&&!missingLayers.size&&solids['~brain']&&solids.Lfront&&!anatomyError&&!skullError&&
+    (lightGeometry()||wholeSkullComplete()&&neededLayers().every(k=>detailedLayers.has(k))))return
  loadingAnatomy=true
  if(retry)zDetailFailed=false
  anatomyError=skullError=false;$('loadError').hidden=true
@@ -2387,6 +2565,7 @@ function beginFibres(W,H,m,project,destination=ctx){
  }
  const dst=fibrePixels.data
  dst.fill(0);fibreDepth.fill(-1e6)
+ let L=w,T=h,R=-1,B=-1
  function paint(line,color,opacity,accent,key){
   const rgb=parseInt(color.slice(1),16),red=rgb>>16,green=(rgb>>8)&255,blue=rgb&255
   const profile=fibreProfiles.get(line[0])
@@ -2403,6 +2582,8 @@ function beginFibres(W,H,m,project,destination=ctx){
    const pad=max(r0,rad)+1
    const left=max(0,Math.floor(min(x,x0)-pad)),right=min(w-1,Math.ceil(max(x,x0)+pad))
    const top=max(0,Math.floor(min(y,y0)-pad)),bottom=min(h-1,Math.ceil(max(y,y0)+pad))
+   if(left>right||top>bottom)continue
+   L=min(L,left);T=min(T,top);R=max(R,right);B=max(B,bottom)
    const inv=1/max(.000001,ll),lens=sqrt(inv)
    // Optical depth and local normal of a circular cross-section.
    const elevation=dz/sqrt(ll+dz*dz+.00001),nz=sqrt(max(0,1-elevation*elevation))
@@ -2446,13 +2627,16 @@ function beginFibres(W,H,m,project,destination=ctx){
   }
  }
  function finish(){
-  fibreCtx.putImageData(fibrePixels,0,0)
+  if(L>R||T>B)return
+  L=max(0,L-2);T=max(0,T-2);R=min(w-1,R+2);B=min(h-1,B+2)
+  const dw=R-L+1,dh=B-T+1
+  fibreCtx.putImageData(fibrePixels,0,0,L,T,dw,dh)
   destination.save()
   if(bonePlane){
    destination.shadowColor='#220e08a6';destination.shadowBlur=2.7
    destination.shadowOffsetY=1.35;destination.shadowOffsetX=1
   }
-  destination.drawImage(fibreCanvas,0,0,W,H)
+  destination.drawImage(fibreCanvas,L,T,dw,dh,L*W/w,T*H/h,dw*W/w,dh*H/h)
   destination.restore()
  }
  return {paint,finish}
@@ -2502,6 +2686,7 @@ function rebuildZ(lite){
 }
 let zBoneTask=null
 function loadWholeSkull(retry=false){
+ if(!solids.consensus)installStarter()
  if(zBoneTask)return zBoneTask
  if(wholeSkullComplete()||solids.Lfront&&lightGeometry()&&!retry)return Promise.resolve()
  wholeSkullLoading=true;wholeSkullError=skullError=false
@@ -2514,13 +2699,13 @@ function loadWholeSkull(retry=false){
    decodeModels(await response.arrayBuffer())
    rebuildZ(lite)
    if(study==='base'){syncSkullMode();specimenStatus()}
-   request()
+   if(study==='base'||solids.brain||!loadingAnatomy)request()
   }
  })().catch(()=>{wholeSkullError=skullError=true}).finally(()=>{
   zBoneTask=null;wholeSkullLoading=false
   if(study==='base')specimenStatus()
   else modelError()
-  request()
+  if(study==='base'||solids.brain||!loadingAnatomy)request()
  })
  return zBoneTask
 }
@@ -2886,14 +3071,15 @@ function nxSync(){
  const visible=study==='atlas'&&mode===0&&!exam&&!clinicalModelOpen
  el.hidden=!visible
  if($('cpOpen'))$('cpOpen').hidden=!visible
- const names=['Обзор','Основание',nxFields[selected][0]]
+ const names=[selected===9?'Весь ход':'Обзор','Основание',nxFields[selected][0]]
+ $('nxCompact').options[0].text=names[0]
  for(let j=0;j<3;j++){
   const b=el.children[j]
   const short=j===2?({1:'Перекрёст',7:'Ухо',10:'Шея'})[selected]:null
   if(short)b.innerHTML='<span class="nxLong">'+names[j]+'</span><span class="nxShort">'+short+'</span>'
   else b.textContent=names[j]
   b.setAttribute('aria-pressed',String(zReal()&&j===nxMode))
-  b.title=['Весь череп','Основание черепа со снятым сводом','Рассмотреть нерв крупно'][j]
+  b.title=[selected===9?'Весь ход нерва':'Весь череп','Основание черепа со снятым сводом','Рассмотреть нерв крупно'][j]
   b.setAttribute('aria-label',names[j])
  }
  $('nxSide').value=String(sideChoice)
@@ -2974,7 +3160,7 @@ function nxNote(){
  'Показано отношение ветвей лицевого нерва к мимическим мышцам. Для отдельных ветвей доступна схема.',
  'Увеличен участок между внутренним ухом и мостомозжечковым углом. Лабиринт внутреннего уха отдельно не моделируется.',
  'Проследите нерв от яремного отверстия к глотке. Шилоглоточная мышца получает двигательную ветвь IX пары.',
- 'Виден шейный отдел блуждающего нерва. Его продолжение в грудной и брюшной полостях в этой модели не показано.',
+ 'Виден шейный отдел блуждающего нерва. Нажмите «Весь ход», чтобы увидеть грудной и брюшной отделы.',
  'Сопоставьте ход добавочного нерва с грудино-ключично-сосцевидной и трапециевидной мышцами.',
  'Видны дуга нерва и его отношение к подбородочно-язычной и подъязычно-язычной мышцам.'
  ][selected]
@@ -2992,7 +3178,8 @@ function nxLabels(project,W,H,side){
   const ray=n===4&&!floor?[[61,-40,35],[60,13,35],[48,61,42]][i-1]:anchor
   const mesh=solids['zn'+(n===4?11+i:n)+'_'+side]
   let q=anchor
-  if(mesh){
+  if(n===8||n===9)q=lowerPoint(n,i,side)
+  else if(mesh){
    const key='p'+nxMode+gate
    const c=mesh.hints??={}
    if(!c[key]){
@@ -3505,24 +3692,27 @@ function cpLine(path,side){
 }
 function cpSet(n,k,i=0){
  flowEnd();const r=cPaths[n][k],side=cp.side
- const {line,stops,ids}=cpLine(r.path,side)
+ const {line,stops,ids}=lowerLine(n,k,side)
  const mm=[0,1,2].map(j=>{const a=line.map(v=>v[j]);return [min(...a),max(...a)]})
- const loop=n===9&&k===6
- const pivot=loop?[0,107,side?21:-21]:n===1?[26,-15,0]:mm.map(([a,b])=>(a+b)/2)
+ const longX=n===9&&(k===0||k>=6),loop=n===9&&k===6
+ const pivot=longX?[0,k===0||k>=11?(mm[1][1]-68)/2:(mm[1][0]+mm[1][1])/2,0]:n===1?[26,-15,0]:mm.map(([a,b])=>(a+b)/2)
  let yaw=[-.2,pi/2,-.28,-.38,-.46,-.26,-.46,.75,-.21,-.57,.35,-.3][n]
  if(n===4&&r.title.startsWith('V₃'))yaw=-.22
- if(loop)yaw=.22
+ if(longX)yaw=loop?-.62:-1.35
  if(!side)yaw=-pi-yaw
  const pitch=[-.1,-1.47,-.37,-.47,-.06,-.27,.02,-.88,.08,.03,.08,.04][n]
- const span=loop?218:max(n===0?39:n===1?121:n===7?47:65,...line.map(v=>separation(v,pivot)*2.12))
- Object.assign(cp,{r,n,k,i,yaw,pitch,zoom:1,span,loop,pivot,line,stops,ids,marks:[]})
+ const span=longX?max(205,k===0||k>=11?mm[1][1]+120:(mm[1][1]-mm[1][0])*1.15):max(n===0?39:n===1?121:n===7?47:65,...line.map(v=>separation(v,pivot)*2.12))
+ Object.assign(cp,{r,n,k,i,yaw,pitch,zoom:1,span,loop,longX,pivot,line,stops,ids,marks:[]})
  $('cpPair').value=n
- $('cpSelect').replaceChildren(...cPaths[n].map((p,j)=>new Option(p.title,j)))
+ if($('cpSelect').dataset.n!==String(n)){
+  $('cpSelect').replaceChildren(...cPaths[n].map((p,j)=>new Option(p.title,j)));$('cpSelect').dataset.n=n
+ }
  $('cpSelect').value=k;$('cpTitle').innerHTML=fxDots(r.fx)+html(r.title)
  $('cpLatin').textContent=r.lat+' · '+fxText(r.fx)
  $('cpChoose').firstElementChild.textContent=cPaths[n].length===1?'Ход нерва':'Выберите путь · '+cPaths[n].length
  ;[...$('cpSides').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===side))
  cpStep(i)
+ if(r.targets.length&&!detailedLayers.has('muscles')&&!anatomyError&&resolution!=='eco')loadAnatomy()
 }
 function cpStep(i){
  const p=cp.r.path
@@ -3560,8 +3750,9 @@ function cpDraw(){
  const ctx=c.getContext('2d')
  ctx.setTransform(c.width/W,0,0,c.height/H,0,0);ctx.clearRect(0,0,W,H)
  const ca=cos(cp.yaw),sa=sin(cp.yaw),ct=cos(cp.pitch),st=sin(cp.pitch),margin=H<330&&!$('cpDialog').classList.contains('labTesting')?min(118,H*.48):H<280?22:62
- const m=cp.zoom*max(.4,min((W-(W<490?62:100))/(cp.loop?113:cp.span),(H-margin-24)/cp.span))
- const pivot=cp.pivot,cx=W/2,cy=H/2
+ const m=cp.zoom*(cp.longX?max(.08,min((W-66)/250,max(85,H-margin-26)/cp.span)):max(.4,min((W-(W<490?62:100))/(cp.loop?113:cp.span),(H-margin-24)/cp.span)))
+ const focus=cp.longX?min(1,max(0,(cp.zoom-1)*1.25)):0
+ const pivot=focus?cp.pivot.map((x,j)=>x+(cp.stops[cp.i][j]-x)*focus):cp.pivot,cx=W/2,cy=H/2
  function project([x,y,z]){
   x-=pivot[0];y-=pivot[1];z-=pivot[2]
   const a=x*ca+z*sa,b=z*ca-x*sa,v=y*ct-b*st,depth=b*ct+y*st,k=m*690/(690-depth)
@@ -3579,8 +3770,12 @@ function cpDraw(){
   ctx.beginPath();line.forEach((v,j)=>{const [x,y]=project(v);if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)})
   ctx.lineWidth=max(3,min(11,2+m*1.65));ctx.strokeStyle='#241c2a94';ctx.stroke()
   if(line.length>1){
-   fibres.paint(line,r.tone,.86,false,r.fx)
-   fibres.paint(line.slice(a,b+1),r.tone,1,true,r.fx)
+   const split=cp.longX&&cp.k===0?ids[4]:Infinity
+   const section=(lo,hi,active)=>{
+    const stroke=(start,end,code)=>{if(end>start)fibres.paint(line.slice(start,end+1),fxHex[code[0]],active?1:.86,active,code)}
+    stroke(lo,min(hi,split),r.fx);stroke(max(lo,split),hi,'02')
+   }
+   section(0,line.length-1,false);section(a,min(b,line.length-1),true)
   }
   ctx.shadowBlur=3;ctx.shadowColor='#21203b66';ctx.shadowOffsetY=1
   fibres.finish()
@@ -3593,7 +3788,8 @@ function cpDraw(){
   for(const j of order){
    const [x,y]=cp.marks[j],on=i===j
    const near=!on&&cp.marks.some(([u,v],k)=>(k===i||k<j)&&Math.hypot(u-x,v-y)<23)
-   const R=on?13:near?4:9
+   if(near&&cp.marks.some(([u,v],k)=>k!==j&&(k===i||k<j)&&Math.hypot(u-x,v-y)<(k===i?18:14)))continue
+   const R=on?13:near?3:9
    ctx.beginPath();ctx.arc(x,y,R,0,pi*2);ctx.fillStyle=on?'#5c39c7':'#22203b';ctx.fill()
    ctx.strokeStyle=on?'#fff':r.tone;ctx.lineWidth=on?2.5:1.6;ctx.stroke()
    if(!near){ctx.fillStyle='white';ctx.fillText(on&&cp.assembling&&!cp.assembling.reveal?'?':String(j+1),x,y+.4)}
@@ -3938,7 +4134,7 @@ const stepLatin=[
  ['Angulus pontocerebellaris','Canalis nervi facialis','Foramen stylomastoideum','Plexus intraparotideus'],
  ['Pars cochlearis','Pars vestibularis','Meatus acusticus internus','Angulus pontocerebellaris'],
  ['Medulla oblongata','Foramen jugulare','Pharynx','Radix linguae'],
- ['Medulla oblongata','Foramen jugulare','Pars cervicalis','Pars thoracica'],
+ ['Medulla oblongata','Foramen jugulare','Pars cervicalis','Pars thoracica','Radix pulmonis','Plexus oesophageus','Hiatus oesophageus','Rami abdominales'],
  ['Segmenta cervicalia','Foramen magnum','Foramen jugulare','Musculi colli'],
  ['Medulla oblongata','Canalis nervi hypoglossi','Arcus nervi hypoglossi','Musculi linguae']
 ]
@@ -3999,7 +4195,7 @@ function saveViews(){
  if(saveSetting('cameras',all))changedViews.clear()
 }
 function sceneCameraKey(){
- if(study==='atlas')return 'atlas/'+selected
+ if(study==='atlas')return 'atlas/'+selected+(selected===9?'/whole':'')
  if(soloBone())return 'zBone/'+boneView
  if(study==='base')return skullWhole?'skull/whole':['skull/base',selected,detailIndex].join('/')
  return [study,selected,detailIndex,neckLevel,neckLevel?neckIndex:0,+closeView].join('/')
@@ -4774,7 +4970,7 @@ function traceTick(now){
  if(!document.hidden&&!$('modal').open&&canvas.clientWidth&&traceProjection&&solids.brain)t.time+=t.last?Math.min(110,now-t.last):0
  t.last=now
  const phase=Math.floor(t.time/3400)
- if(phase>=4){endTrace();traceButton();return}
+ if(phase>=routes[t.n].steps.length){endTrace();traceButton();return}
  if(phase!==t.phase){
   t.phase=step=phase;panel()
  }
@@ -4795,11 +4991,12 @@ function paintTrace(){
  const g=plane.getContext('2d')
  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h)
  g.lineCap='round';g.lineJoin='round'
- const n=t.n,progress=t.time/13600
+ const n=t.n,progress=t.time/(3400*routes[t.n].steps.length)
  const sides=sideChoice?[sideChoice-1]:[0,1]
  for(const side of sides){
-  wires[n].forEach((pair,k)=>{
-   const line=pair[side]
+  const lower=n===8||n===9
+  ;(lower?cPaths[n]:wires[n]).forEach((pair,k)=>{
+   const line=lower?lowerLine(n,k,side).line:pair[side]
    const branch=n===4&&k>=1&&k<=3
    const start=k===0?0:branch?k/4:n===0||n===7?0:.25+Math.min(k*.043,.48)
    const duration=n===4&&k<=3?.23:1-start-.05
@@ -4859,12 +5056,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.4.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1540'
+const releaseVersion='15.5.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1550'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1540'
+const portableTemplateRevision='nx1550'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4975,9 +5172,30 @@ function plateURL(id,small=false){
  const name=(small?'thumb/':'')+id+'.webp'
  return portable?'data:image/webp;base64,'+embeddedAtlas[name]:name
 }
+let starterBones
 async function modelFile(file,retry=false){
+ if(file!=='aa14-lite.bin')return fetchModelFile(file,retry)
+ if(!starterBones||retry){
+  const job=fetchModelFile(file,retry).then(async r=>{
+   if(!r.ok)throw Error('preview')
+   const data=await r.arrayBuffer()
+   if(!data.byteLength)throw Error('empty')
+   return data
+  })
+  starterBones=job
+  job.catch(()=>{if(job===starterBones)starterBones=null})
+ }
+ const data=await starterBones
+ return {ok:true,arrayBuffer:async()=>data.slice(0)}
+}
+async function fetchModelFile(file,retry=false){
  if(portable){
-  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(embeddedAtlas[file]):Uint8Array.from(atob(embeddedAtlas[file]),c=>c.charCodeAt(0))
+  let bytes
+  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(embeddedAtlas[file])
+  else{
+   const raw=atob(embeddedAtlas[file]);bytes=new Uint8Array(raw.length)
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  }
   return {ok:true,arrayBuffer:async()=>bytes.buffer}
  }
  let cache
@@ -5045,7 +5263,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1540'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1550'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -5250,7 +5468,7 @@ function showAtlasTarget(target,{remember=true,resetCamera=false,isolate=false}=
   selectStep(t.s);
   if(t.g)$('branchList')?.children[t.g]?.click();
   if(resetCamera){
-   cameraSlot='atlas/'+selected;
+   cameraSlot=sceneCameraKey();
    labView();
   }
   if(isolate){
@@ -5933,7 +6151,11 @@ const byImg=Object.fromEntries(pics.flat().map(p=>[p.im,p]))
 let lastW=0,lastH=0
 function request(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function draw(time=performance.now()){
- if(cp)cpQueue()
+ if(cp&&$('cpDialog').open){
+  queued=false;cpQueue()
+  if(!loadingAnatomy&&!anatomyError&&!skullError&&!lightGeometry()&&neededLayers().some(k=>!detailedLayers.has(k)))loadAnatomy()
+  return
+ }
  drawModel(time);if(stageTimer?.paused)paintTrace()
 }
 function nerveAnchor(n,i,side,q){
@@ -5968,7 +6190,6 @@ function drawModel(time){
    
   }
  }
- labFade(W,H)
  const dpr=screenRatio(W,H)
  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H)
@@ -6010,7 +6231,9 @@ function drawModel(time){
  if(study==='base'){drawLab(project,path,W,H,dpr);return}
  if(neckView()&&neckLevel){drawNeck(project,W,H);return}
  const solidNerves=zReal()&&!!solids.zn0_0
- if(!solidNerves){
+ const lower=study==='atlas'&&(selected===8||selected===9)
+ if(lower)paintLower(W,H,m,project,ca)
+ else if(!solidNerves){
  const fibres=beginFibres(W,H,m,project)
  function wire(i,side,highlight){
  const choice=sideChoice
@@ -6065,21 +6288,31 @@ function drawModel(time){
  }
  if(exam)return
  if(mode===0&&study==='atlas')traceProjection=project
- if(mode===0&&study==='atlas'&&!solidNerves)drawNodes(project,m,ca)
+ if(lower&&selected===8&&label&&(!pickedGroup||pickedGroup===5)&&!nxOn()){
+  for(const side of sideChoice?[sideChoice-1]:[0,1]){
+   const [x,y]=project(lowerLine(8,5,side).stops.at(-2))
+   ctx.fillStyle=fxHex[2];ctx.strokeStyle='#095d38';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,3.8,0,2*pi);ctx.fill();ctx.stroke()
+  }
+ }
+ if(mode===0&&study==='atlas'&&!solidNerves&&!lower)drawNodes(project,m,ca)
  if(study!=='atlas'){drawLab(project,path,W,H,dpr);return}
  if(nxLabels(project,W,H,sideChoice?sideChoice-1:nxMode===1||ca>=0?1:0)){points=[];return}
  let s=routes[selected].steps
  points=s.map(({pos},i)=>{
  const side=sideChoice?sideChoice-1:ca>=0?1:0
  let q=[pos[0],pos[1],pos[2]*(side?1:-1)]
- if(solidNerves)q=nerveAnchor(selected,i,side,q)
+ if(lower)q=lowerPoint(selected,i,side)
+ else if(solidNerves)q=nerveAnchor(selected,i,side,q)
  let [x,y]=project(q)
- if(label&&mode===0){ctx.fillStyle='#061423';ctx.beginPath();ctx.arc(x,y,4.2,0,2*pi);ctx.fill();ctx.strokeStyle=fxTone(selected,stepGroup(i));ctx.lineWidth=1.6;ctx.stroke()}
+ if(label&&mode===0&&(!lower||i===step||Math.hypot(...project(lowerPoint(selected,step,side)).slice(0,2).map((u,j)=>u-[x,y][j]))>12)){ctx.fillStyle='#061423';ctx.beginPath();ctx.arc(x,y,4.2,0,2*pi);ctx.fill();ctx.strokeStyle=fxTone(selected,stepGroup(i));ctx.lineWidth=1.6;ctx.stroke()}
  return [x,y]})
  if(!label)return
  let [x,y]=points[solidNerves&&selected===4&&pickedGroup?pickedGroup:step]
  const tone=fxTone(selected,pickedGroup||stepGroup(step))
- if(pickedGroup&&!(selected===4&&solidNerves)){
+ if(pickedGroup&&lower){
+  const side=sideChoice?sideChoice-1:ca>=0?1:0
+  ;[x,y]=project(lowerLine(selected,lowerBranch(selected,pickedGroup),side).stops.at(selected===8&&pickedGroup===5?-2:-1))
+ }else if(pickedGroup&&!(selected===4&&solidNerves)){
   const k=branches[selected].paths.findIndex(r=>Array.isArray(r)?r.includes(pickedGroup)&&r[2]===pickedGroup:r===pickedGroup)
   const side=sideChoice?sideChoice-1:ca>=0?1:0
   const seg=branchSegments(selected,k,side).find(p=>p[1]===pickedGroup)[0]
@@ -6111,6 +6344,7 @@ function zoomToScale(value){
  request()
 }
 function view(a=-.41,b=.045){
+ if(a===-.41&&fullVagus()){a=-1.42;b=0}
  zoomTarget=null
  angle=a;tilt=b;scale=1;request()
  viewBtns.forEach(([btn],i)=>{
@@ -6222,7 +6456,7 @@ const plusControl=button($('zoom'),'',()=>changeScale(1.2),'plus','','Прибл
 const minusControl=button($('zoom'),'',()=>changeScale(1/1.2),'minus','','Отдалить')
 button($('zoom'),'',()=>labView(),'reset','resetCamera','Исходный ракурс')
 function stop(){endTrace()}
-function selectStep(i){if(nxOn()&&nxMode===1&&!Object.values(skullPathSteps[selected]).includes(i))nxExit();$('viewport').toggleAttribute('data-engaged',true);stop();step=i;label=true;labelsBtn.classList.add('on');panel();rememberAtlasPosition()}
+function selectStep(i){if(nxOn()&&nxMode===2&&selected===9&&i>=3)nxExit();if(nxOn()&&nxMode===1&&!Object.values(skullPathSteps[selected]).includes(i))nxExit();$('viewport').toggleAttribute('data-engaged',true);stop();step=i;label=true;labelsBtn.classList.add('on');panel();rememberAtlasPosition()}
 function atlasDetailIntro(n,text){
  const r=routes[n],c=book[n];
  return '<div class="meta">'+roman[n]+' пара · '+['Чувствительный','Двигательный','Смешанный'][r.kind]+'</div>'+
@@ -6251,7 +6485,7 @@ function panel(){
  traceButton()
  addShortcuts(a)
  const guide=document.createElement('button')
- guide.id='cpGuide';guide.innerHTML='Ход ветвей<span>Разобрать по этапам ›</span>';guide.onclick=()=>cpOpen(selected)
+ guide.id='cpGuide';guide.innerHTML=selected===9?'Весь ход X пары<span>10 этапов · 15 путей ›</span>':'Ход ветвей<span>Разобрать по этапам ›</span>';guide.onclick=()=>selected===9?cpOpen(9,0):cpOpen(selected)
  $('branchLegend').before(guide)
  guide.insertAdjacentHTML('beforebegin',fxKey(selected))
  if(fxPairs[selected].length>1)a.querySelector('.fxKey').insertAdjacentHTML('beforeend','<small>Цвета на общей модели условно обозначают состав нерва. Выберите тип волокон, чтобы увидеть отдельный путь.</small>')
@@ -6321,6 +6555,7 @@ function paper(focus){
  w.innerHTML='<section><div class="row"><span class="meta">'+roman[selected]+' пара · '+routes[selected].lat+'</span><div id="back"></div></div><h1>'+c.name+'</h1><div id="inner"></div></section>'
  button($('back'),'К модели',()=>{go(0);setWorkspacePane('model')},'cube','btn')
  let a=$('inner')
+ const content=document.createDocumentFragment()
  if(mode===1||mode===3){
   const blocks=document.createElement('div')
   chapterTrainingLinks(blocks,selected,mode===1)
@@ -6334,16 +6569,17 @@ function paper(focus){
  let el=document.createElement(typeof v==='number'?'figure':'p')
  el.id='p'+i;if(typeof v==='number'){let p=byImg[v];button(el,'<img alt="'+html(p.title).replace(/"/g,'&quot;')+'" src="'+plateURL(v)+'" loading="lazy">',()=>picture(p),'','',p.title);if(figureNotes[v])el.insertAdjacentHTML('beforeend',figureNote(v))}
  else{el.textContent=v;if(legends.has(i))el.className='legend'}
- a.append(el)
+ content.append(el)
  })
  }else if(mode===2){
  a.className='pics'
  button($('back'),'Экзамен',()=>plateRound(pics[selected]),'exam','btn','Экзамен по рисункам главы')
- pics[selected].forEach(p=>button(a,'<img loading="lazy" alt="" src="'+plateURL(p.im,true)+'">'+html(p.title),()=>picture(p),'','',p.title))
+ pics[selected].forEach(p=>button(content,'<img loading="lazy" alt="" src="'+plateURL(p.im,true)+'">'+html(p.title),()=>picture(p),'','',p.title))
  }else{
  button($('back'),'Клинические задачи',()=>caseRound(selected),'exam','btn')
  renderQuestions(a,focus)
  }
+ if(content.childNodes.length)a.append(content)
  w.scrollTop=0
  if(focus!=null&&$('p'+focus)){
  let target=$('p'+focus);target.classList.add('flash')
@@ -6475,6 +6711,7 @@ function flowKind(n,k){
  if(n===4)return k>=22&&k<=26?[1,'Двигательные']:[-1,'Чувствительные']
  if(n===6&&k===8||n===8&&k<3||n===8&&k===4||n===9&&[1,2,4].includes(k)||n===11&&k===7)return [-1,'Чувствительные']
  if(n===2&&k===5||n===6&&k>=9||n===8&&k===5||n===9&&k===7)return [1,'Парасимпатические']
+ if(n===9&&k>=8)return k===8?[1,fxNames[2]]:[0,fxText('02')]
  if(n===9&&[0,3,6].includes(k))return [0,'Смешанные']
  return [1,'Двигательные']
 }
@@ -6501,6 +6738,7 @@ function flowMessage(){
   if(n===4&&k===28)sign='Возможное нарушение расширения зрачка.'
   if(n===4&&k===27&&i>=2)sign='Возможна утрата чувствительности части твёрдой оболочки.'
   if(n===6&&i===0)sign='Возможна слабость мимических мышц всей половины лица, могут страдать и другие функции VII пары.'
+  if(n===9&&i>4&&(k===0||k>=8))sign=k===8?'Затронута регуляция сердечной деятельности.':k===9?'Затронута вегетативная иннервация бронхов.':k===13?'Затронут путь к печёночному сплетению.':'Возможны нарушения моторики соответствующего отдела пищеварительного тракта.'
   if(n===9&&k===6&&i<=1)sign='Высокое поражение X пары может нарушить глотание и голосообразование.'
   if(n===11&&i<2&&k<4)sign='При одностороннем периферическом поражении язык при высовывании отклоняется к слабой стороне.'
   info.textContent='× '+r.path[i].name+' · '+sign
@@ -6848,7 +7086,7 @@ function labOpen(index=0,nu=null){
    const {keys,type,color,opacity}=a
    if(type==='nerve'){
     const nerveItems=id=>(index===0||index===4?[0,1]:[1]).flatMap(s=>{
-     const key='zn'+id+'_'+s
+     const key=id===8||id===9?lowerMesh(id,s):'zn'+id+'_'+s
      return fxParts(index===0||index===4?nxAtBase(key,id):key,id).map(([name,tint])=>[name,1,tint])
     })
     render(a,opacity*(focus===-1?1:.13),keys.filter(id=>id!==focus).flatMap(nerveItems),color)
@@ -6885,24 +7123,8 @@ function labOpen(index=0,nu=null){
  }
  prepare()
 }
-let labPrevious=null
-function labFade(w,h){
- const frame=[study,selected,w,h,angle,tilt,scale,nxMode,step,pickedGroup]
- const old=labPrevious
- labPrevious=frame
- if(!old||exam||stageTimer||study!=='atlas'||reduceMotion.matches||old.slice(0,8).some((v,i)=>frame[i]!==v)||old[8]===step&&old[9]===pickedGroup)return
- const ghost=document.createElement('canvas')
- ghost.width=canvas.width;ghost.height=canvas.height
- ghost.getContext('2d').drawImage(canvas,0,0)
- ghost.className='labFade';ghost.setAttribute('aria-hidden','true')
- ghost.style.cssText='left:'+canvas.offsetLeft+'px;top:'+canvas.offsetTop+'px;width:'+w+'px;height:'+h+'px;pointer-events:none'
- canvas.after(ghost)
- setTimeout(()=>ghost.remove(),220)
-}
-
 initStudio();nxInit();cpInit();initTools();initWorkspace();labInit();new ResizeObserver(request).observe(canvas);new ResizeObserver(centerPair).observe($('mobile'))
 let motionAhead=null
-installStarter()
 // The cover has its own small buffers. The atlas camera and study state stay untouched.
 function initFrontispiece(){
  const root=$('nxSky'),art=$('nxArt'),skull=$('nxIvory'),fibres=$('nxGold')
@@ -7124,8 +7346,8 @@ function initFrontispiece(){
    mesh.push({vert,idx,shade,p:new Float32Array(4*n)})
   }
   const sets=[[0,2],[0],[0,2,5],[0],[0,8,17,20,22,28],[0],[0,1,2,3,5,8,9],[0],[0,3,5],[1,5,7],[0,1],[0]]
-  curves=cPaths.map((group,n)=>group.map((r,j)=>{
-   const {line}=cpLine(r.path,1)
+  curves=cPaths.map((group,n)=>(n===9?group.slice(0,8):group).map((r,j)=>{
+   const {line}=cpLine(n===9?r.path.slice(0,4):r.path,1)
    return {line:line.filter((p,i)=>i%5===0||i===line.length-1),show:sets[n].includes(j)}
   }))
  }
@@ -7249,7 +7471,7 @@ function initFrontispiece(){
   if(!visible||!ready||!w||!h||document.hidden||!document.body.classList.contains('welcoming'))return
   if(watch)timeline()
   const t=start==null||reduceMotion.matches?1:clamp((now-start)/(spin?2100:980),0,1)
-  if(spin){
+  if(spin&&!smallDevice.matches){
    const a=rest+.52*(1-ease(Math.min(1,t*1.72)))
    if(a!==yaw){yaw=a;dirty=true}
   }
@@ -7301,8 +7523,19 @@ if(!portable&&!nativeAtlas&&document.body.classList.contains('welcoming')){
  if(!conn?.saveData&&!/2g/.test(conn?.effectiveType||'')&&navigator.onLine)
   setTimeout(()=>{
    if(!document.hidden&&document.body.classList.contains('welcoming')&&!loadingAnatomy&&!solids.brain)
-    motionAhead=modelFile('aa13-motion.bin').catch(()=>{motionAhead=null;return null})
-  },350)
+    motionAhead=modelFile('aa13-motion.bin').then(async response=>{if(!response.ok)throw Error();const buf=await response.arrayBuffer()
+     if(window.requestIdleCallback&&starterBones)requestIdleCallback(async()=>{
+      try{
+       const cached=await starterBones
+       if(!buf.byteLength||document.hidden||!document.body.classList.contains('welcoming')||loadingAnatomy||solids.brain||solids.consensus||zBoneTask)return
+       decodeModels(cached.slice(0));rebuildZ(true)
+       decodeModels(buf)
+       for(const [key,mesh] of Object.entries(solids))if(key.startsWith('~'))solids[key.slice(1)]??=mesh
+       motionAhead=null
+      }catch{motionAhead=null}
+     })
+     return {ok:true,arrayBuffer:async()=>buf}}).catch(()=>{motionAhead=null;return null})
+  },180)
 }
 
 ;(()=>{
