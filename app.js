@@ -4763,12 +4763,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.2.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1520'
+const releaseVersion='15.3.0'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1530'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1520'
+const portableTemplateRevision='nx1530'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -4949,7 +4949,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1520'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1530'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -6803,6 +6803,97 @@ function initFrontispiece(){
  let start=null,spin=false,mesh=[],curves=[],depth,rgba,w=0,h=0,scale=1,dirty=true
  const ease=t=>1-(1-t)**3
  const pick=()=>hover<0?active:hover
+ // Native scroll is the timeline. Keep the study camera and cover selection separate.
+ const film=$('nxFilm'),screen=$('nxScreen'),list=$('nxList'),dial=art.querySelector('.nxDial')
+ const names=['Черепные нервы','Чувствительные','Двигательные','Смешанные']
+ const tones=['#ffdaa3','#d2baff','#76e4ff','#ffc765']
+ const lights=[[77,61,139],[99,58,158],[26,93,136],[119,67,61]]
+ const poses=[[rest,baseTilt],[-1.28,.19],[-.35,-.10],[-.94,.04]]
+ const groupsByKind=names.slice(1).map((_,k)=>roman.map((_,n)=>n).filter(n=>routes[n].kind===k))
+ const details=['Обоняние','Зрение','Движения глаза и подъём века','Верхняя косая мышца глаза','Чувствительность лица и жевание','Отведение глаза','Мимика и вкус','Слух и равновесие','Вкус и глотание','Глотание и голосообразование','Поворот головы и движения плеч','Движения языка']
+ const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
+ let chapter=-1,pos=0,homePose,watch=false
+ const steps=names.map((name,i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.setAttribute('aria-label',name);b.onclick=()=>jump(i)
+  $('nxChapters').append(b);return b
+ })
+ function jump(i){
+  if(!watch)return
+  film.scrollTo({top:clamp(i,0,3)*(film.scrollHeight-film.clientHeight)/3,behavior:reduceMotion.matches?'instant':'smooth'})
+ }
+ function setChapter(i){
+  chapter=i
+  film.style.setProperty('--tone',tones[i])
+  $('nxIndex').textContent='0'+(i+1)+' / 04   ·   '+(i?'Открыть пару в 3D':'12 пар')
+  $('nxHeadline').textContent=names[i]
+  $('nxPrev').disabled=i===0
+  $('nxNext').setAttribute('aria-label',i===3?'Вернуться к началу':'Далее')
+  $('nxNext').querySelector('path').setAttribute('d',i===3?'M3 11a9 9 0 1 1 2.7 7.5M3 4v7h7':'M4 12h16m-7-7 7 7-7 7')
+  $('nxHow').textContent=i===3?'Вернуться к началу':i?'Прокрутите дальше':'Прокрутите или выберите раздел'
+  steps.forEach((s,k)=>s.setAttribute('aria-current',String(i===k)))
+  const hadFocus=list.contains(document.activeElement)
+  list.replaceChildren()
+  if(!i)groupsByKind.forEach((group,k)=>{
+   const b=document.createElement('button')
+   b.type='button';b.onclick=()=>jump(k+1)
+   b.innerHTML='<i style="--dot:'+tones[k+1]+'"></i><span>'+names[k+1]+'<small>'+group.map(n=>roman[n]).join(' · ')+'</small></span>'+arrow
+   list.append(b)
+  })
+  else for(const n of groupsByKind[i-1]){
+   const a=document.createElement('a')
+   a.href=entries[n].getAttribute('href')
+   a.innerHTML='<b>'+roman[n]+'</b><span>'+html(nerveName(n))+'<small>'+details[n]+'</small></span>'+arrow
+   a.addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)finish()})
+   list.append(a)
+  }
+  if(hadFocus)list.firstElementChild.focus({preventScroll:true})
+ }
+ function timeline(){
+  const q=clamp(3*film.scrollTop/Math.max(1,film.scrollHeight-film.clientHeight),0,3)
+  pos=reduceMotion.matches?Math.round(q):q
+  if(Math.abs(pos-Math.round(pos))<.003)pos=Math.round(pos)
+  const k=Math.min(2,Math.floor(pos)),v=pos-k,m=v*v*(3-2*v)
+  const mix=(a,b)=>a+(b-a)*m
+  const i=Math.round(pos)
+  if(i!==chapter)setChapter(i)
+  steps.forEach((step,j)=>step.style.setProperty('--fill',100*clamp(1+pos-j,0,1)+'%'))
+  film.style.setProperty('--glow','rgb('+lights[k].map((a,j)=>Math.round(mix(a,lights[k+1][j]))).join(',')+')')
+  $('nxText').style.opacity=String(1-.38*Math.pow(Math.sin(Math.PI*v),4))
+  dial.style.transform='rotate('+pos*54+'deg)'
+  const a=mix(poses[k][0],poses[k+1][0]),b=mix(poses[k][1],poses[k+1][1])
+  if(yaw!==a||tilt!==b){yaw=a;tilt=b;dirty=true}
+ }
+ hint.onclick=()=>{
+  if(watch||!ready||!film.showModal)return
+  homePose=[yaw,tilt];drag=null;hover=-1;start=null;spin=false;watch=true
+  dial.getAnimations().forEach(a=>a.cancel())
+  document.documentElement.classList.add('nxWatching')
+  art.inert=true;screen.append(art)
+  film.showModal();film.scrollTop=0;chapter=-1
+  visibility(true)
+ }
+ function finish(){
+  if(!watch)return
+  watch=false
+  if(film.open)film.close()
+  document.documentElement.classList.remove('nxWatching')
+  root.prepend(art);art.inert=false
+  dial.style.transform=''
+  yaw=homePose[0];tilt=homePose[1]
+  dirty=true;visibility(inView)
+ }
+ film.oncancel=e=>{e.preventDefault();finish()}
+ film.onclose=()=>{if(!film.open)finish()}
+ $('nxExit').onclick=finish
+ $('nxPrev').onclick=()=>jump(chapter-1)
+ $('nxNext').onclick=()=>jump((chapter+1)%4)
+ film.addEventListener('scroll',()=>{if(watch)paintSoon()},{passive:true})
+ film.onkeydown=e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  const goal={ArrowLeft:chapter-1,ArrowRight:chapter+1,ArrowUp:chapter-1,ArrowDown:chapter+1,PageUp:chapter-1,PageDown:chapter+1,Home:0,End:3}[e.key]
+  if(typeof goal==='number'){e.preventDefault();jump(goal)}
+ }
  function label(){
   const n=pick()
   controls.forEach((b,i)=>{
@@ -6813,7 +6904,7 @@ function initFrontispiece(){
   const launch=$('openAtlas')
   launch.setAttribute('href',active<0?'#atlas':entries[active].getAttribute('href'))
   launch.querySelector('span').textContent=active<0?'Открыть 3D-атлас':'Открыть '+roman[active]+' пару в 3D'
-  link.hidden=n<0;hint.hidden=n>=0;all.hidden=n<0
+  link.hidden=n<0;hint.hidden=n>=0||!ready||!film.showModal;all.hidden=n<0
   if(n>=0){
    link.href=entries[n].getAttribute('href')
    link.querySelector('span').textContent=roman[n]+' · '+nerveName(n)
@@ -6977,7 +7068,7 @@ function initFrontispiece(){
  }
  function ink(c,s,ct,st,progress){
   g.clearRect(0,0,w,h);g.lineCap='round';g.lineJoin='round'
-  const chosen=pick(),unit=scale
+  const chosen=watch?-1:pick(),unit=scale
   const sources=[],ends=[]
   const project=([a,b,z])=>[w*.5+((a+5)*c+z*s)*scale,h*.505+((b+10)*ct-(z*c-(a+5)*s)*st)*scale]
   const groups=[new Path2D(),new Path2D(),new Path2D()],glints=new Path2D()
@@ -6986,9 +7077,13 @@ function initFrontispiece(){
    if(chosen>=0&&chosen!==n)continue
    const group=chosen<0?routes[n].kind:2,linework=groups[group]
    for(const [j,{line,show}] of curves[n].entries()){
-    if(chosen<0&&!show)continue
+    if(chosen<0&&!show&&(!watch||pos<.04))continue
     let amount=clamp((progress-(chosen<0?n*.031:.009*j))*1.65,0,1)
     if(progress===1)amount=1
+    if(watch){
+     const peak=1-Math.abs(pos-(group+1)),base=show?clamp(1-pos*1.52,0,1):0
+     amount=Math.max(base,clamp((peak-.12-.015*(j%5))*1.65,0,1))
+    }
     if(!amount)continue
     const a=project(line[0]);linework.moveTo(...a)
     const limit=amount*(line.length-1)
@@ -7005,7 +7100,12 @@ function initFrontispiece(){
   }
   for(const [i,lines] of groups.entries()){
    const stroke=(color,width)=>{g.strokeStyle=color;g.lineWidth=width*unit;g.stroke(lines)}
-   stroke('rgba(17,11,51,.83)',chosen<0?2.45:3.3)
+   if(watch){
+    g.globalAlpha=.16;stroke(colors[i],7)
+    g.globalAlpha=.34;stroke(colors[i],3.7)
+    g.globalAlpha=1
+   }
+   stroke('rgba(17,11,51,.83)' ,chosen<0?2.45:3.3)
    stroke(colors[i],chosen<0?1.52:2.1)
    stroke(shine[i],chosen<0?.62:1.04)
   }
@@ -7017,13 +7117,14 @@ function initFrontispiece(){
    g.beginPath();g.arc(...p,3.8*unit,0,Math.PI*2);g.fillStyle='#2c1f56';g.fill()
    g.lineWidth=1.5*unit;g.strokeStyle='#ffda7c';g.stroke()
   }
-  if(progress<1){
+  if(progress<1||watch){
    g.fillStyle='#fffbda';g.shadowBlur=unit*5;g.shadowColor='#ffad15';g.fill(glints);g.shadowBlur=0
   }
  }
  function draw(now){
   frame=0
   if(!visible||!ready||!w||!h||document.hidden||!document.body.classList.contains('welcoming'))return
+  if(watch)timeline()
   const t=start==null||reduceMotion.matches?1:clamp((now-start)/(spin?2100:980),0,1)
   if(spin){
    const a=rest+.52*(1-ease(Math.min(1,t*1.72)))
@@ -7045,7 +7146,7 @@ function initFrontispiece(){
    decode(await res.arrayBuffer());ready=true
    resize();trace(true)
   }catch{
-   root.classList.add('nxFallback');hint.textContent='Выберите пару, чтобы открыть её в 3D'
+   root.classList.add('nxFallback');hint.hidden=true
   }finally{loading=false}
  }
  function visibility(on){
@@ -7061,11 +7162,11 @@ function initFrontispiece(){
   else{resize();label();paintSoon()}
  }
  let inView=false
- const sync=()=>visibility(inView)
+ const sync=()=>visibility(watch||inView)
  new IntersectionObserver(items=>{inView=items[0].isIntersecting;sync()}).observe(root)
- new ResizeObserver(()=>{if(visible&&ready)resize()}).observe(art)
+ new ResizeObserver(()=>{if(visible&&ready){resize();if(watch)paintSoon()}}).observe(art)
  document.addEventListener('visibilitychange',sync)
- window.addEventListener('hashchange',()=>{hover=-1;sync()})
+ window.addEventListener('hashchange',()=>{if(watch)finish();hover=-1;sync()})
  reduceMotion.addEventListener?.('change',()=>{start=null;paintSoon()})
  label()
 }
