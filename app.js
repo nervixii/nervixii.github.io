@@ -2097,7 +2097,9 @@ const neckInfo={
 /* --- lab.js --- */
 const $=s=>document.getElementById(s),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 let study='atlas',detailIndex=0,focused=false,marks=[],ready=false
-const layersDefault=[.48,.10,.78,.074,.96,0]
+// On a compact display let the student opt in to drawing the other eleven pairs.
+const compactAnatomy=matchMedia('(max-width:780px), (pointer:coarse) and (max-width:1024px)').matches
+const layersDefault=[.48,.10,.78,compactAnatomy?0:.074,.96,0]
 const layouts={atlas:layersDefault,base:[0,0,0,0,1,0],brain:[0,1,0,.12,0,0],muscle:[1,0,1,0,1,1]}
 const modes=['Нервы','Череп','Мозг','Мышцы']
 const musclePairs=new Set(muscles.map(m=>m[1]))
@@ -3290,8 +3292,8 @@ function syncLayerControls(){
  })
  el.querySelectorAll('input').forEach((v,i)=>v.value=(i===3&&only?0:alpha[i]*100))
  el.querySelectorAll('.sides button').forEach((v,i)=>v.classList.toggle('on',i===sideChoice))
- focusBtn.classList.toggle('on',only)
- focusBtn.innerHTML=icon('focus')+(only?'Все пары':'Изолировать')
+ focusBtn.classList.toggle('on',only||alpha[3]===0)
+ focusBtn.innerHTML=icon('focus')+(only||alpha[3]===0?'Все пары':'Изолировать')
  labelsBtn.classList.toggle('on',label);labelsBtn.hidden=false
  layersBtn.classList.toggle('on',sideChoice!==0||alpha.some((v,i)=>v!==labDefaults()[i]))
  syncSkullMode()
@@ -5056,12 +5058,12 @@ function warmChapter(n){
   }
  },1100)
 }
-const releaseVersion='15.5.0'
-const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1550'
+const releaseVersion='15.5.1'
+const cacheName='nervi-xii:'+(location.protocol.startsWith('http')?new URL('./',location.href).pathname:'/')+':'+releaseVersion+'-nx1551'
 const portable=typeof embeddedAtlas!=='undefined'
 const nativeAtlas=location.protocol==='atlas:'||location.hostname==='appassets.androidplatform.net'
 const portableTemplate='aa13-portable.bin'
-const portableTemplateRevision='nx1550'
+const portableTemplateRevision='nx1551'
 // A synthetic key keeps this template generation distinct while preserving cached site assets.
 const portableTemplateKey=portableTemplate+'?template='+portableTemplateRevision
 const portableTemplateMarker='<!--OFFLINE_'+'DATA-->' 
@@ -5263,7 +5265,7 @@ if(!portable&&!nativeAtlas&&'serviceWorker' in navigator&&location.protocol!=='f
   const channel=new MessageChannel()
   channel.port1.onmessage=e=>{
    channel.port1.close()
-   if(e.data===releaseVersion+'-nx1550'||document.getElementById('atlasUpgrade'))return
+   if(e.data===releaseVersion+'-nx1551'||document.getElementById('atlasUpgrade'))return
    const box=document.createElement('aside')
    box.id='atlasUpgrade';box.setAttribute('role','status')
    box.textContent='Доступно обновление атласа'
@@ -6441,7 +6443,7 @@ canvas.onwheel=e=>{
  changeScale(wheelFactor(e.deltaY,e.deltaMode,canvas.clientHeight,e.ctrlKey))
 }
 canvas.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.startsWith('Arrow')){clearActiveView();e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt=max(-1.55,min(1.55,tilt+((e.key==='ArrowUp')-(e.key==='ArrowDown'))*.15));request()}if(['+','='].includes(e.key))changeScale(1.2);if(e.key==='-')changeScale(1/1.2);if(e.key==='0')labView()}
-let focusBtn=button($('layers'),'Изолировать',()=>{only=!only;if(!only&&!alpha[3])alpha[3]=1;syncLayerControls();request()},'focus','btn','Показать только выбранную пару')
+let focusBtn=button($('layers'),'Изолировать',()=>{only=!!alpha[3]&&!only;if(!only&&!alpha[3])alpha[3]=.25;syncLayerControls();request()},'focus','btn','Показать только выбранную пару')
 let layersBtn=button($('layers'),'Слои',()=>{$('layerbox').hidden=!$('layerbox').hidden},'tune','btn','Настроить слои и стороны')
 const skullVaultButton=button($('layers'),'Целый череп',toggleSkullVault,'cube','btn')
 skullVaultButton.id='skullVaultButton';skullVaultButton.hidden=true
