@@ -371,7 +371,60 @@ html.nxWatching,html.nxWatching body.welcoming{overflow:hidden!important}
 #cpDialog #cpTitle{min-width:0}
 #cpDialog #cpStops{overscroll-behavior:contain}
 </style>
-</head>
+<style>#hub16{margin:auto;width:min(578px,96vw);max-width:100vw;max-height:92dvh;height:min(736px,92dvh);padding:0;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:20px;box-shadow:0 24px 64px #0e0b3138;overflow:hidden;font:15px/1.48 system-ui,sans-serif}
+#hub16[open]{display:flex;flex-direction:column}
+#hub16::backdrop{background:#121329aa;backdrop-filter:blur(4px)}
+#hub16 :is(button,input,select,summary),#cpDialog #tree16{cursor:pointer;touch-action:manipulation;min-height:42px;font:inherit;color:inherit;border:1px solid var(--border);border-radius:12px;padding:10px 13px;background:var(--surface);text-align:left;width:100%;margin:4px 0;overflow-wrap:anywhere;box-sizing:border-box}
+#hub16 .head16,#hub16 .tabs16,.jump16{display:flex;align-items:center;gap:6px}
+#hub16 .head16{padding:9px 18px 2px 22px;justify-content:space-between;font-size:19px}
+#hub16 .head16 button,#cpDialog #tree16{width:auto;margin:0;padding:4px 12px}
+#hub16 .tabs16{padding:5px 16px 9px;border-bottom:1px solid var(--border);overflow:auto;flex-shrink:0;scrollbar-width:none}
+#hub16 .tabs16 button,#hub16 .jump16 button{width:auto;font-size:14px;text-align:center;padding:8px 11px;font-weight:600;white-space:nowrap}
+#hub16 .jump16{flex-wrap:wrap}
+#hub16 section{padding:14px 21px 22px;overflow:auto;overscroll-behavior:contain}
+#hub16 h3{font-size:20px;line-height:1.28;margin:5px 0 11px}
+#hub16 h4{font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:19px 0 6px;color:var(--a)}
+#hub16 p{margin:9px 0 14px}
+#hub16 small{display:block;color:var(--dim);line-height:1.46;font-size:13px;font-weight:400;margin:4px 0 1px}
+#hub16 details{border-bottom:1px solid var(--border);padding:3px 0}
+#hub16 details[open]{padding-bottom:10px}
+#hub16 details[open]>small{margin:0 11px 8px}
+#hub16 summary{font-weight:600;border:0;padding:10px 6px}
+#hub16 summary::marker{color:var(--a)}
+#hub16 summary span{margin-right:5px}
+#hub16 details button{border:0;border-radius:0 10px 10px 0;margin:0 0 0 15px;width:calc(100% - 15px);border-left:2px solid var(--border)}
+#hub16 :is(summary,button):hover{background:var(--hover)}
+#hub16 :is(button[aria-pressed=true],.current16),#hub16 details[open]>summary,#cpDialog #tree16{background:var(--soft);color:var(--a);font-weight:650}
+#hub16 .primary16{background:var(--action);color:white;text-align:center}
+#hub16 .correct16{color:var(--good);border:2px solid currentColor}
+#hub16 .wrong16{color:var(--error);border:2px solid currentColor}
+#hub16 :focus-visible,#cpDialog #tree16:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+#hub16 input[type=range]{accent-color:var(--action);padding:0;margin:0}
+#cpDialog #cpTop #cpPair{min-width:0;width:0}
+#cpDialog.labTesting #tree16{display:none}
+@media(max-width:780px) and (min-height:560px){
+ #cpDialog[open]:not(.labTesting){grid-template-rows:auto auto minmax(0,1fr) clamp(103px,15dvh,134px) auto}
+ #cpDialog #tree16{font-size:14px;padding:4px 9px}
+}
+@media(max-width:550px){
+ #hub16{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}
+ #hub16 section{padding:12px 15px 20px}
+ #hub16 .tabs16{padding:5px 8px;gap:3px}
+ #hub16 .tabs16 button{font-size:clamp(11px,3.38vw,14px);padding:7px 5px;flex:auto}
+ #hub16 :is(input,select){font-size:16px}
+}
+body.teach16 #cpDialog[open]{margin:0;border-radius:0;width:100vw;height:100dvh;max-height:100dvh;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto}
+body.teach16 #cpDialog #cpList{display:contents}
+body.teach16 #cpDialog #cpView{grid-row:2}
+body.teach16 #cpDialog #cpStops{grid-row:3;max-height:20dvh;flex:none}
+body.teach16 #cpDialog #cpNav{grid-row:4}
+body.teach16 #cpDialog :is(#cpChoose,#nxPractice,#flowTools,.cpStop:not([aria-current=step])){display:none}
+body.teach16 #cpDialog .cpStop span,body.teach16 #cpDialog .cpStop small{font-size:clamp(15px,1.5vw,25px)}
+#hub16 button.route16{display:block;text-align:left;font-weight:600;line-height:1.35}
+#hub16 .route16 small{margin-top:5px}
+#hub16 section button{justify-content:flex-start}
+#hub16 section button.primary16{justify-content:center}
+</style></head>
 <body class="welcoming">
 <header><button class="brand" id="homeButton" title="На главную" aria-label="Nervi XII, на главную"><img src="nervi.svg" alt="" width="40" height="40"><span>Nervi <em>XII</em></span></button><nav id="tabs"></nav><div class="tools" id="extras"></div></header>
 <div id="chapterRail">
